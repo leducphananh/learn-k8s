@@ -1,0 +1,51 @@
+---
+name: k8s-lesson-authoring
+description: Use when creating a new Kubernetes lesson folder, writing or updating a lesson README, checking cluster cleanup after practice, or determining the next topic in the learning path.
+---
+
+# Kubernetes Lesson Authoring & Cluster Check
+
+## Overview
+Quy trình chuẩn để soạn bài giảng Kubernetes tiếp theo, viết `README.md` cho các bài thực hành hiện có, và kiểm tra dọn dẹp tài nguyên trên cụm OrbStack sau khi người học thực hành xong.
+
+## 1. Xác định tiến độ & Lộ trình hiện tại
+Trước khi soạn bài mới hoặc gợi ý bài tiếp theo, luôn chạy `ls -d [0-9]*` để kiểm tra các thư mục hiện có thay vì đoán.
+
+- **Các bài đã có (tính đến `15-service-ingress`):**
+  - `03-docker`, `04-compose`
+  - `06-pod`, `07-deployment` (+ Service `ClusterIP`)
+  - `09-namespace`, `10-debug`
+  - `11-configmap`, `12-secret`
+  - `13-volume` (`emptyDir`)
+  - `14-pv-pvc` (`PersistentVolume`, `PersistentVolumeClaim`, `StorageClass`)
+  - `15-service-ingress` (`NodePort`, `LoadBalancer`, `Ingress`)
+- **Lộ trình đề xuất tiếp theo:**
+  - `16-probes-resources`: `LivenessProbe`, `ReadinessProbe`, `StartupProbe` và `resources` (`requests`/`limits`)
+  - `17-workloads`: `StatefulSet`, `Job`, `CronJob`, `DaemonSet`
+  - `18-autoscaling-helm`: `HPA` (HorizontalPodAutoscaler) & đóng gói với `Helm`
+  - `19-mini-project`: Triển khai hệ thống hoàn chỉnh (Frontend + Backend + Postgres PVC + ConfigMap/Secret + Ingress)
+
+## 2. Quy trình soạn bài học mới (`XX-<topic>/README.md`)
+1. **Kiểm tra hạ tầng thực tế (nếu bài liên quan addon/storage/ingress):**
+   - Ví dụ: kiểm tra `kubectl get sc` hoặc `kubectl get ingressclass` để hướng dẫn khớp với thực tế cụm OrbStack của người học.
+2. **Chỉ tạo `XX-<topic>/README.md`:**
+   - Không tạo sẵn các file `.yaml` mẫu trừ khi người học yêu cầu rõ ràng.
+   - Khi tạo/cập nhật bài mới, cập nhật luôn danh sách "Các bài đã có" ở mục 1 của skill này để đồng bộ qua Git sang các máy khác.
+3. **Cấu trúc chuẩn của một file `README.md` bài học:**
+   - **Mục 1 — Đặt vấn đề:** Nối tiếp từ hạn chế của bài trước để giải thích *tại sao* cần khái niệm này.
+   - **Mục 2 — Kiến thức cốt lõi & Sơ đồ ASCII:** Giải thích cơ chế hoạt động, phân biệt các khái niệm dễ nhầm lẫn.
+   - **Mục 3 — Giải phẫu cấu hình YAML:** Giải thích chi tiết từng trường cấu hình (đặt trong code block của README).
+   - **Mục 4 — Hướng dẫn thực hành từng bước:** Các bước cụ thể trên OrbStack (bao gồm đoạn YAML để người học tự tạo file, lệnh kiểm tra trạng thái, cách test kết quả và bước **Dọn dẹp tài nguyên** ở cuối).
+   - **Mục 5 — Bảng tra cứu lệnh `kubectl`:** Tổng hợp các lệnh hay dùng nhất cho chủ đề.
+
+## 3. Quy trình kiểm tra dọn dẹp cụm ("kiểm tra xem tôi đã dọn dẹp chưa")
+Khi người học nhờ kiểm tra dọn dẹp sau thực hành, chạy kiểm tra các tài nguyên không thuộc hệ thống trên cụm:
+
+```bash
+kubectl get ns
+kubectl get all -A --field-selector metadata.namespace!=kube-system,metadata.namespace!=kube-public,metadata.namespace!=kube-node-lease
+kubectl get pv,pvc,cm,secrets,ingress -A --field-selector metadata.namespace!=kube-system,metadata.namespace!=kube-public,metadata.namespace!=kube-node-lease
+```
+
+- **Trạng thái sạch chuẩn:** Chỉ còn các namespace mặc định (`default`, `kube-system`, `kube-public`, `kube-node-lease`), `service/kubernetes` và `configmap/kube-root-ca.crt` trong `default` (trừ trường hợp có cài `ingress-nginx` cho bài 15 thì ghi chú rõ).
+- Nếu còn tài nguyên thực hành sót lại, liệt kê cụ thể và đưa ra lệnh `kubectl delete ...` tương ứng để dọn.
