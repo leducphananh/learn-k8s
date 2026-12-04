@@ -1,0 +1,44 @@
+# 1. Headless Service: Đặt clusterIP: None để tạo DNS riêng cho từng Pod (pod-0.service, pod-1.service)
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-headless
+spec:
+  clusterIP: None # <-- Điểm làm nên Headless Service (không tạo IP ảo chung)
+  selector:
+    app: web-sts
+  ports:
+    - port: 80
+---
+# 2. StatefulSet
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: web-sts
+spec:
+  serviceName: web-headless # <-- Bắt buộc liên kết với Headless Service ở trên
+  replicas: 2
+  selector:
+    matchLabels:
+      app: web-sts
+  template:
+    metadata:
+      labels:
+        app: web-sts
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:alpine
+          ports:
+            - containerPort: 80
+          volumeMounts:
+            - name: www # Trùng tên với volumeClaimTemplates bên dưới
+              mountPath: /usr/share/nginx/html
+  volumeClaimTemplates: # <-- Khuôn mẫu tự sinh PVC riêng cho từng Pod
+    - metadata:
+        name: www
+      spec:
+        accessModes: ['ReadWriteOnce']
+        resources:
+          requests:
+            storage: 1Gi
