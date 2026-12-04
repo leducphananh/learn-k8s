@@ -24,7 +24,9 @@
 
 ---
 
-## 2. Phân biệt các loại Service: `ClusterIP` vs `NodePort` vs `LoadBalancer`
+## 2. Kiến thức cốt lõi
+
+### 2.1. Phân biệt các loại Service: `ClusterIP` vs `NodePort` vs `LoadBalancer`
 
 | Tiêu chí | `ClusterIP` (Mặc định) | `NodePort` | `LoadBalancer` |
 | :--- | :--- | :--- | :--- |
@@ -46,14 +48,14 @@ ports:
 
 ---
 
-## 3. `Ingress` là gì? Tại sao có `LoadBalancer` rồi vẫn cần `Ingress`?
+### 2.2. `Ingress` là gì? Tại sao có `LoadBalancer` rồi vẫn cần `Ingress`?
 
-### 3.1. Nhược điểm khi dùng nhiều `LoadBalancer`
+#### Nhược điểm khi dùng nhiều `LoadBalancer`
 Giả sử hệ thống của bạn có 10 microservice (`web`, `api`, `auth`, `admin`, `blog`...):
 * Nếu mỗi Service đều để `type: LoadBalancer`, bạn phải trả tiền thuê **10 Load Balancer và 10 IP Public** trên AWS/GCP — rất tốn kém!
 * `LoadBalancer` (tầng mạng L4 - TCP/UDP) **không hiểu URL hay tên miền**: không thể tự chia `/api` đi chỗ này, `/admin` đi chỗ kia, hay gắn chứng chỉ HTTPS tập trung.
 
-### 3.2. Giải pháp: `Ingress` (Bộ định tuyến HTTP/HTTPS tầng L7)
+#### Giải pháp: `Ingress` (Bộ định tuyến HTTP/HTTPS tầng L7)
 **Ingress** đóng vai trò như một **cổng lễ tân (Reverse Proxy)** đứng ở cửa ngõ Cluster:
 * Chỉ cần **1 điểm vào duy nhất** (1 IP Public / 1 LoadBalancer).
 * Tự động đọc **tên miền (Host)** và **đường dẫn (Path)** để điều hướng vào các `ClusterIP` Service bên trong.
@@ -76,7 +78,7 @@ Giả sử hệ thống của bạn có 10 microservice (`web`, `api`, `auth`, `
                    [ Pod Nginx ]     [ Pod Apache ]
 ```
 
-### 3.3. Điểm quan trọng nhất hay bị nhầm: `Ingress` vs `Ingress Controller`
+#### Điểm quan trọng nhất hay bị nhầm: `Ingress` vs `Ingress Controller`
 Nhiều người mới viết file `kind: Ingress` rồi `kubectl apply` nhưng không thấy chạy được. Lý do:
 * **`Ingress` (Manifest YAML):** Chỉ là **tờ giấy ghi luật định tuyến** (ví dụ: *"tên miền A vào service A"*). Nó không tự chạy được!
 * **`Ingress Controller`:** Là **phần mềm thực sự chạy trong cụm** (thường là `ingress-nginx`, `traefik`, `kong`, `haproxy`...) để đọc các file `Ingress` và chuyển tiếp traffic.  
@@ -84,7 +86,7 @@ Nhiều người mới viết file `kind: Ingress` rồi `kubectl apply` nhưng 
 
 ---
 
-## 4. Giải phẫu một file `Ingress` YAML
+## 3. Giải phẫu cấu hình một file `Ingress` YAML
 
 ```yaml
 apiVersion: networking.k8s.io/v1
@@ -112,7 +114,7 @@ spec:
 
 ---
 
-## 5. Hướng dẫn thực hành từng bước (trên OrbStack macOS)
+## 4. Hướng dẫn thực hành từng bước (trên OrbStack macOS)
 
 Bạn hãy tạo thư mục `15-service-ingress/` (đang ở sẵn) và tự tạo các file YAML để kiểm chứng cả **Phần A (NodePort / LoadBalancer)** và **Phần B (Ingress)**.
 
@@ -335,7 +337,7 @@ kubectl get ingress
 
 ---
 
-## 6. Bảng tra cứu lệnh `kubectl` với Service nâng cao & Ingress
+## 5. Bảng tra cứu lệnh `kubectl` với Service nâng cao & Ingress
 
 | Mục đích | Câu lệnh |
 | :--- | :--- |

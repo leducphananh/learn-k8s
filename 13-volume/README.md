@@ -1,77 +1,21 @@
-# Kubernetes - Khái niệm Cơ Bản về Volume & emptyDir
+# Bài 13: Volume & emptyDir — Chia Sẻ Dữ Liệu Trong Pod
 
-Tài liệu này giải thích chi tiết về **Volume trong Kubernetes**, vòng đời lưu trữ của container, cơ chế chia sẻ dữ liệu giữa các container trong cùng một Pod bằng **`emptyDir`**, cùng kịch bản thực hành từng bước với file `emptydir.yaml`.
-
----
-
-## 1. Vấn đề của lưu trữ trong Container & Tại sao cần Volume?
-
-Mặc định, hệ thống tập tin (filesystem) của một container có tính chất **tạm thời (ephemeral)**:
-1. **Dữ liệu bị mất khi container restart:** Khi ứng dụng bị crash hoặc container khởi động lại, mọi dữ liệu được ghi vào container sẽ biến mất và quay về trạng thái ban đầu của image.
-2. **Không thể chia sẻ file giữa các container:** Hai container chạy cạnh nhau trong cùng một Pod mặc định bị cô lập filesystem, không thể đọc file của nhau.
-
-👉 **Kubernetes Volume** giải quyết triệt để 2 vấn đề trên:
-* **Bảo toàn dữ liệu qua các lần restart của container** (chừng nào Pod còn tồn tại).
-* **Chia sẻ dữ liệu dùng chung (Shared Storage)** giữa các container chạy trong cùng một Pod (mô hình Multi-container / Sidecar pattern).
+Tài liệu này giải thích vấn đề lưu trữ tạm thời của Container, cách **Volume (`emptyDir`)** giúp giữ dữ liệu qua các lần container restart và chia sẻ file giữa nhiều container trong cùng một Pod, kèm hướng dẫn thực hành với `emptydir.yaml`.
 
 ---
 
-## 2. `emptyDir` là gì?
+## 1. Đặt vấn đề: Tại sao Container mất dữ liệu khi Restart?
 
-`emptyDir` là loại Volume đơn giản nhất trong Kubernetes:
-* **Khởi tạo:** Khi một Pod được gán vào Node, K8s sẽ tự động tạo một thư mục trống rỗng (`emptyDir`).
-* **Chia sẻ:** Mọi container bên trong Pod đều có thể mount vào `emptyDir` này để đọc/ghi dữ liệu chung.
-* **Vòng đời:** Gắn liền trực tiếp với **vòng đời của Pod**:
-  * Nếu một container trong Pod bị crash hoặc restart $\rightarrow$ Dữ liệu trong `emptyDir` **VẪN ĐƯỢC GIỮ NGUYÊN**.
-  * Nếu Pod bị xoá (hoặc di chuyển sang Node khác) $\rightarrow$ Dữ liệu trong `emptyDir` sẽ **BỊ XOÁ VĨNH VIỄN**.
+Mặc định, hệ thống tập tin (filesystem) bên trong một Container có tính chất **tạm thời (ephemeral)**:
+1. **Dữ liệu biến mất khi container restart:** Khi tiến trình trong container bị crash và K8s khởi động lại container, toàn bộ file đã ghi trong container bị xoá sạch, quay về trạng thái gốc của Image.
+2. **Không chia sẻ được file giữa các container:** Hai container chạy cạnh nhau trong cùng một Pod mặc định bị cô lập ổ đĩa, không đọc được file của nhau.
 
-### Các trường hợp thực tế thường dùng `emptyDir`:
-* **Vùng nhớ đệm (Scratch Space):** Lưu các file tạm trong quá trình xử lý (nén ảnh, parse file, build code).
-* **Chia sẻ dữ liệu dạng Producer - Consumer:** Một container tải file/tạo log, container phụ (sidecar) đọc và đẩy dữ liệu lên hệ thống giám sát.
-* **Bộ nhớ đệm siêu tốc (In-Memory Cache):** Cấu hình `emptyDir` lưu trực tiếp trên RAM (`medium: Memory`) dùng làm RAM disk (tmpfs).
+👉 **Kubernetes Volume (`emptyDir`)** giúp bảo toàn dữ liệu xuyên suốt vòng đời của Pod và cho phép các container trong cùng Pod đọc/ghi chung một thư mục.
 
 ---
 
-## 3. Giải thích cấu hình `emptydir.yaml`
+## 2. Kiến thức cốt lõi
 
-File `13-volume/emptydir.yaml` mô phỏng mô hình kinh điển: **1 Container Ghi (Writer) và 1 Container Đọc (Reader)**:
-
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: shared-volume-demo
-spec:
-  containers:
-    # 1. Container GHI: Cứ mỗi 5 giây ghi ngày giờ vào /data/time.txt
-    - name: writer
-      image: busybox:1.36
-      command: ['sh', '-c']
-      args:
-        - |
-          while true; do
-            date >> /data/time.txt
-            sleep 5
-          done
-      volumeMounts:
-        - name: shared-data
-          mountPath: /data       # Gắn volume vào đường dẫn /data của container writer
-
-    # 2. Container ĐỌC: Chạy nền để chúng ta vào đọc file
-    - name: reader
-      image: busybox:1.36
-      command: ['sh', '-c', 'sleep 3600']
-      volumeMounts:
-        - name: shared-data
-          mountPath: /data       # Gắn cùng volume vào đường dẫn /data của container reader
-
-  # 3. Khai báo Volume dùng chung ở cấp độ Pod
-  volumes:
-    - name: shared-data
-      emptyDir: {}               # Khởi tạo thư mục rỗng
-```
-
-### Mô hình hoạt động:
 ```text
            [ Pod: shared-volume-demo ]
  ┌──────────────────────────────────────────────┐
@@ -88,118 +32,113 @@ spec:
  └──────────────────────────────────────────────┘
 ```
 
-> 💡 **Mẹo nâng cao (RAM Disk):**  
-> Nếu bạn muốn `emptyDir` lưu trên RAM máy chủ để đạt tốc độ đọc ghi tối đa (tmpfs):
-> ```yaml
->   volumes:
->     - name: shared-data
->       emptyDir:
->         medium: Memory       # Dữ liệu nằm trên RAM, không ghi xuống ổ cứng
->         sizeLimit: 128Mi     # Giới hạn dung lượng tối đa
-> ```
+### Vòng đời của `emptyDir`:
+* **Khởi tạo:** Tạo một thư mục trống rỗng ngay khi Pod được xếp lên Node.
+* **Khi 1 Container trong Pod crash/restart:** Dữ liệu trong `emptyDir` **VẪN ĐƯỢC GIỮ NGUYÊN**.
+* **Khi cả Pod bị xoá:** Dữ liệu trong `emptyDir` **BỊ XOÁ VĨNH VIỄN** (để giữ dữ liệu ngay cả khi xoá Pod/Deployment, cần học sang `PV/PVC` ở Bài 14).
+
+### Tổng quan các loại Volume phổ biến trong Kubernetes:
+| Loại Volume | Dữ liệu lưu ở đâu? | Tồn tại bao lâu? | Ứng dụng thực tế |
+| :--- | :--- | :--- | :--- |
+| **`emptyDir`** | Ổ cứng Node hoặc RAM (`medium: Memory`) | **Chết cùng với Pod** | Cache, file tạm, chia sẻ file giữa container trong 1 Pod |
+| **`hostPath`** | Thư mục của máy chủ Node | Lưu trên Node cụ thể | Pod hệ thống cần đọc log Node / Docker socket |
+| **`configMap` / `secret`** | Bộ nhớ K8s | Gắn theo tài nguyên | Nạp file cấu hình, chứng chỉ SSL |
+| **`PersistentVolume (PV/PVC)`** | Ổ đĩa độc lập (EBS, Disk, NFS...) | **Vĩnh viễn** (Sống qua vòng đời Pod) | Database (PostgreSQL, MySQL, Redis) |
 
 ---
 
-## 4. Kịch bản thực hành từng bước
+## 3. Giải phẫu cấu hình `emptydir.yaml`
 
-### Bước 1: Khởi tạo Pod
+Xem cấu hình mô hình **Producer - Consumer** (1 Container ghi + 1 Container đọc) trong `13-volume/emptydir.yaml`:
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: shared-volume-demo
+spec:
+  containers:
+    - name: writer
+      image: busybox:1.36
+      command: ['sh', '-c']
+      args:
+        - |
+          while true; do
+            date >> /data/time.txt
+            sleep 5
+          done
+      volumeMounts:
+        - name: shared-data          # Trùng tên với volume khai báo ở cấp Pod bên dưới
+          mountPath: /data           # Đường dẫn gắn vào bên trong container writer
+
+    - name: reader
+      image: busybox:1.36
+      command: ['sh', '-c', 'sleep 3600']
+      volumeMounts:
+        - name: shared-data          # Cùng gắn volume shared-data vào /data của container reader
+          mountPath: /data
+
+  volumes:
+    - name: shared-data
+      emptyDir: {}                   # Có thể thêm medium: Memory & sizeLimit: 128Mi để làm RAM disk
+```
+
+---
+
+## 4. Hướng dẫn thực hành từng bước (trên OrbStack)
+
+### Bước 1: Khởi tạo Multi-container Pod
 ```bash
 kubectl apply -f 13-volume/emptydir.yaml
-```
-
-Kiểm tra trạng thái Pod:
-```bash
 kubectl get pods
 ```
-👉 **Điểm đặc biệt cần chú ý:**  
-Cột `READY` hiển thị là **`2/2`** (thay vì `1/1` như các bài trước). Điều này có nghĩa là **cả 2 container** (`writer` và `reader`) đều đang chạy đồng thời bên trong Pod này.
-
----
+👉 **Chú ý:** Cột `READY` hiển thị **`2/2`** (cả 2 container `writer` và `reader` đều đang chạy trong cùng 1 Pod).
 
 ### Bước 2: Kiểm tra chia sẻ dữ liệu giữa 2 container
-
-Mặc dù container `writer` là bên ghi file `/data/time.txt`, chúng ta sẽ dùng container `reader` để đọc file này:
-
+Dùng container `reader` để đọc file `/data/time.txt` do container `writer` tạo ra:
 ```bash
-# Đọc nội dung file từ container reader:
 kubectl exec -it shared-volume-demo -c reader -- cat /data/time.txt
-```
 
-👉 **Kết quả:** Bạn sẽ thấy danh sách các dòng ngày giờ xuất hiện!
-
-Thử theo dõi dữ liệu mới ghi vào theo thời gian thực:
-```bash
+# Theo dõi dòng thời gian mới ghi vào mỗi 5 giây (Ctrl + C để thoát):
 kubectl exec -it shared-volume-demo -c reader -- tail -f /data/time.txt
 ```
-👉 Cứ mỗi 5 giây, một dòng thời gian mới sẽ nhảy lên màn hình!  
-*(Nhấn `Ctrl + C` để thoát)*.
-
----
 
 ### Bước 3: Thử nghiệm tính bền vững khi Container restart
-
-1. Tìm và tiêu diệt (kill) tiến trình trong container `writer`:
+1. Giết tiến trình chính bên trong container `writer`:
    ```bash
    kubectl exec -it shared-volume-demo -c writer -- kill 1
+   kubectl get pods
    ```
-2. Chạy `kubectl get pods`: bạn sẽ thấy cột `RESTARTS` của Pod tăng lên 1 (container writer vừa crash và được K8s tự động bật lại).
-3. Đọc lại file từ container `reader`:
+   👉 Cột `RESTARTS` tăng lên `1` (`writer` vừa restart lại).
+2. Đọc lại file từ `reader`:
    ```bash
    kubectl exec -it shared-volume-demo -c reader -- cat /data/time.txt
    ```
-👉 **Bài học:** Dữ liệu thời gian trước lúc crash **vẫn còn nguyên vẹn**, không bị xoá mất!
+   👉 Dữ liệu ghi trước lúc crash **vẫn còn nguyên**!
 
----
-
-### Bước 4: Thử nghiệm khi xoá Pod (Vòng đời của emptyDir)
-
-1. Xoá Pod:
-   ```bash
-   kubectl delete -f 13-volume/emptydir.yaml
-   ```
-2. Tạo lại Pod:
-   ```bash
-   kubectl apply -f 13-volume/emptydir.yaml
-   ```
-3. Đọc lại file:
-   ```bash
-   kubectl exec -it shared-volume-demo -c reader -- cat /data/time.txt
-   ```
-👉 **Bài học:** Các dòng log cũ của lần chạy trước đã biến mất hoàn toàn. File được ghi lại từ đầu.  
-Điều này chứng minh: **Khi Pod chết, toàn bộ dữ liệu trong `emptyDir` sẽ bị xoá vĩnh viễn.**
-
----
+### Bước 4: Thử nghiệm vòng đời khi Xoá hẳn Pod
+```bash
+kubectl delete -f 13-volume/emptydir.yaml
+kubectl apply -f 13-volume/emptydir.yaml
+kubectl exec -it shared-volume-demo -c reader -- cat /data/time.txt
+```
+👉 Toàn bộ các dòng thời gian của lần chạy trước đã **mất sạch**, chứng minh `emptyDir` gắn liền với vòng đời của Pod.
 
 ### Bước 5: Dọn dẹp tài nguyên
 ```bash
 kubectl delete -f 13-volume/emptydir.yaml
-```
-
-Xác nhận lại:
-```bash
 kubectl get pods
 ```
 
 ---
 
-## 5. Tổng quan các loại Volume phổ biến trong Kubernetes
+## 5. Bảng tra cứu lệnh `kubectl` với Multi-Container Pod
 
-| Loại Volume | Dữ liệu lưu ở đâu? | Tồn tại bao lâu? | Ứng dụng thực tế |
-| :--- | :--- | :--- | :--- |
-| **`emptyDir`** | Ổ cứng Node hoặc RAM | Chết cùng với Pod | Bộ nhớ đệm (cache), file tạm, chia sẻ giữa container trong 1 Pod |
-| **`hostPath`** | Thư mục của máy chủ Node | Lưu trên Node cụ thể | Pod cần truy cập tài nguyên máy chủ (Docker socket, log hệ thống Node) |
-| **`configMap` / `secret`** | Ram / Bộ nhớ K8s | Gắn theo tài nguyên | Nạp file cấu hình, file chứng chỉ SSL |
-| **`PersistentVolume (PV)`** | Ổ đĩa đám mây độc lập (EBS, NFS, Ceph...) | **Vĩnh viễn** (Không mất khi Pod xoá) | Cơ sở dữ liệu (MySQL, PostgreSQL, MongoDB, Redis) |
-
----
-
-## 6. Các câu lệnh `kubectl` thiết yếu với Multi-Container Pod
-
-Khi một Pod có từ 2 container trở lên, lệnh `kubectl` luôn cần cờ **`-c <tên-container>`**:
+Khi Pod có từ 2 container trở lên, luôn dùng thêm cờ **`-c <tên-container>`**:
 
 | Mục đích | Câu lệnh |
 | :--- | :--- |
-| **Xem log của container cụ thể** | `kubectl logs <tên-pod> -c <tên-container>` |
-| **Theo dõi log trực tiếp của container** | `kubectl logs -f <tên-pod> -c <tên-container>` |
-| **Mở terminal vào container cụ thể** | `kubectl exec -it <tên-pod> -c <tên-container> -- sh` |
-| **Chạy 1 lệnh trong container cụ thể** | `kubectl exec <tên-pod> -c <tên-container> -- <lệnh>` |
+| Xem log của một container cụ thể trong Pod | `kubectl logs <tên-pod> -c <tên-container>` |
+| Theo dõi log thời gian thực của container | `kubectl logs -f <tên-pod> -c <tên-container>` |
+| Mở terminal vào container cụ thể | `kubectl exec -it <tên-pod> -c <tên-container> -- sh` |
+| Chạy nhanh 1 lệnh trong container cụ thể | `kubectl exec <tên-pod> -c <tên-container> -- <lệnh>` |

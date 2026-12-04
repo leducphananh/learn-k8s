@@ -48,7 +48,7 @@ Kubernetes tách riêng việc **cung cấp hạ tầng lưu trữ** và **sử 
 
 ---
 
-## 3. Các khái niệm cấu hình quan trọng trong YAML
+## 3. Giải phẫu cấu hình YAML (`accessModes`, `volumeBindingMode`, `ReclaimPolicy`)
 
 ### 3.1. `accessModes` (Chế độ truy cập ổ đĩa)
 | Giá trị | Viết tắt | Ý nghĩa | Trường hợp dùng |
@@ -73,7 +73,7 @@ Trong một Pod/Deployment, bạn gắn PVC qua 2 phần:
 
 ---
 
-## 4. Cơ chế bảo vệ dữ liệu (`PVC Protection`)
+### 3.5. Cơ chế bảo vệ dữ liệu (`PVC Protection`)
 
 Kubernetes có một Finalizer mặc định là `kubernetes.io/pvc-protection`:
 * Nếu bạn lỡ tay chạy `kubectl delete pvc <tên-pvc>` trong khi vẫn còn một Pod đang chạy và gắn vào PVC đó, PVC **sẽ không bị xoá ngay** mà bị kẹt ở trạng thái **`Terminating`**.
@@ -81,19 +81,7 @@ Kubernetes có một Finalizer mặc định là `kubernetes.io/pvc-protection`:
 
 ---
 
-## 5. Các câu lệnh `kubectl` cần biết
-
-| Mục đích | Câu lệnh |
-| :--- | :--- |
-| Xem danh sách StorageClass trên cụm | `kubectl get sc` |
-| Xem danh sách PVC trong namespace | `kubectl get pvc` |
-| Xem danh sách PV toàn cluster | `kubectl get pv` |
-| Xem chi tiết quá trình cấp phát & Events của PVC | `kubectl describe pvc <tên-pvc>` |
-| Xem chi tiết PV (gắn với PVC nào, ReclaimPolicy gì) | `kubectl describe pv <tên-pv>` |
-
----
-
-## 6. Hướng dẫn thực hành từng bước
+## 4. Hướng dẫn thực hành từng bước
 
 Để tự kiểm chứng toàn bộ lý thuyết trên, bạn hãy tạo 2 file `pvc.yaml` và `deployment.yaml` trong thư mục `14-pv-pvc/` và thực hiện lần lượt các bước sau:
 
@@ -250,3 +238,15 @@ Xác nhận Cluster đã sạch sẽ hoàn toàn:
 kubectl get pods
 kubectl get pvc,pv
 ```
+
+---
+
+## 5. Bảng tra cứu lệnh `kubectl` với PV, PVC & StorageClass
+
+| Mục đích | Câu lệnh |
+| :--- | :--- |
+| Xem danh sách StorageClass trên cụm | `kubectl get sc` |
+| Xem danh sách PVC trong namespace | `kubectl get pvc` |
+| Xem danh sách PV toàn cluster | `kubectl get pv` |
+| Xem chi tiết quá trình cấp phát & Events của PVC | `kubectl describe pvc <tên-pvc>` |
+| Xem chi tiết PV (gắn với PVC nào, ReclaimPolicy gì) | `kubectl describe pv <tên-pv>` |

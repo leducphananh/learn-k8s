@@ -1,137 +1,152 @@
-# Tổng hợp các lệnh Docker cơ bản đã sử dụng
+# Bài 03: Docker Cơ Bản — Image, Container & Dockerfile
 
-Tài liệu này giải thích chi tiết các lệnh Docker đã thực hành trong thư mục `03-docker`.
+Tài liệu này giải thích các khái niệm cốt lõi của **Docker** (**Dockerfile**, **Image**, **Container**), cách đóng gói một ứng dụng Node.js (`server.js`) thành Docker Image, truyền biến môi trường, ánh xạ cổng mạng và các lệnh Docker thiết yếu.
 
 ---
 
-## 1. Build Image từ Dockerfile
+## 1. Đặt vấn đề: Tại sao cần Docker?
 
+Khi lập trình truyền thống, bạn rất hay gặp câu kinh điển: *"Trên máy tôi chạy bình thường mà sao lên server lại lỗi?"* — do khác phiên bản Node.js, thiếu thư viện hệ điều hành, hoặc khác biến môi trường.
+
+👉 **Docker** giải quyết triệt để vấn đề này bằng cách **đóng gói toàn bộ code + runtime (Node.js) + thư viện + cấu hình** vào một gói thống nhất gọi là **Container**:
+* Chạy giống hệt nhau trên macOS, Linux, Windows hay bất kỳ Cloud server nào.
+* Cô lập hoàn toàn tiến trình và hệ thống tập tin giữa các ứng dụng.
+* Là nền tảng bắt buộc trước khi học **Kubernetes** (vì Kubernetes dùng để điều phối hàng loạt Container).
+
+---
+
+## 2. Kiến thức cốt lõi: `Dockerfile` $\rightarrow$ `Image` $\rightarrow$ `Container`
+
+```text
+  [ Dockerfile ]   ──(docker build)──▶   [ Docker Image ]   ──(docker run)──▶   [ Container ]
+  (Bản vẽ / Công thức)                   (Khuôn mẫu tĩnh)                       (Ứng dụng đang chạy)
+```
+
+### Phân biệt 3 khái niệm:
+1. **`Dockerfile`:** File văn bản chứa các bước hướng dẫn tự động để cài đặt môi trường và đóng gói code.
+2. **`Docker Image`:** Thành phẩm sau khi build từ Dockerfile (chỉ đọc — Read-only). Từ 1 Image, bạn có thể nhân bản ra bao nhiêu Container tuỳ thích.
+3. **`Docker Container`:** Một thực thể đang chạy (Runtime instance) được sinh ra từ Image.
+
+> 💡 **Ẩn dụ "Bản thiết kế – Khuôn đúc – Ngôi nhà":**
+> * **`Dockerfile`** = Bản vẽ kỹ thuật xây dựng.
+> * **`Image`** = Khuôn đúc mẫu hoàn chỉnh.
+> * **`Container`** = Những ngôi nhà thật được đúc ra từ khuôn đó (có thể sơn màu khác nhau qua biến môi trường `-e APP_ENV=production`).
+
+---
+
+## 3. Giải phẫu cấu hình `Dockerfile`
+
+Xem cấu hình trong `03-docker/Dockerfile`:
+
+```dockerfile
+FROM node:22-alpine
+
+WORKDIR /app
+
+COPY package*.json ./
+
+COPY server.js ./
+
+EXPOSE 3000
+
+CMD ["npm", "start"]
+```
+
+* **`FROM node:22-alpine`:** Chọn Image nền có sẵn Node.js phiên bản 22 chạy trên hệ điều hành Alpine Linux siêu nhẹ.
+* **`WORKDIR /app`:** Tạo và chuyển thư mục làm việc bên trong Image vào `/app`.
+* **`COPY package*.json ./` & `COPY server.js ./`:** Chép các file khai báo và mã nguồn từ máy thật (**Build Context**) vào `/app`. *(Tách `COPY package*.json` riêng giúp tận dụng Docker Layer Cache nếu có chạy `npm install`)*.
+* **`EXPOSE 3000`:** Ghi chú tài liệu rằng ứng dụng Node.js bên trong sẽ lắng nghe ở cổng `3000` (mang tính khai báo; muốn truy cập từ máy thật vẫn cần `-p` lúc `docker run`).
+* **`CMD ["npm", "start"]`:** Câu lệnh mặc định được chạy khi Container khởi động (`node server.js`).
+
+> 📌 **Lưu ý về `server.js`:** Ứng dụng lắng nghe ở `PORT` (`3000`) trên địa chỉ `'0.0.0.0'` (bắt buộc là `0.0.0.0` chứ không phải `127.0.0.1` để bên ngoài container có thể kết nối vào) và đọc biến `process.env.APP_ENV`.
+
+---
+
+## 4. Hướng dẫn thực hành từng bước
+
+*(Chuyển vào thư mục `03-docker` trước khi chạy: `cd 03-docker`)*
+
+### Bước 1: Build Docker Image từ Dockerfile
 ```bash
 docker build -t docker-learning:1.0 .
 ```
+* `-t docker-learning:1.0`: Đặt tên Image là `docker-learning`, tag/phiên bản `1.0`.
+* `.` (dấu chấm): Đường dẫn Build Context chứa `Dockerfile` và mã nguồn.
 
-* **Chức năng**: Đóng gói mã nguồn và Dockerfile thành một Docker Image.
-* **Chi tiết tham số**:
-  * `-t docker-learning:1.0` (`--tag`): Đặt tên cho image là `docker-learning` với phiên bản/tag là `1.0`. Nếu không truyền tag, mặc định sẽ là `latest`.
-  * `.` (dấu chấm): Đường dẫn đến **Build Context** (thư mục hiện tại chứa `Dockerfile` và mã nguồn cần copy vào image).
-
----
-
-## 2. Kiểm tra danh sách Image
-
+Kiểm tra Image vừa tạo:
 ```bash
-docker image ls
-# Hoặc lệnh rút gọn:
 docker images
 ```
 
-* **Chức năng**: Liệt kê danh sách tất cả các Docker Image hiện có trên máy local.
-* **Thông tin hiển thị**: `REPOSITORY`, `TAG`, `IMAGE ID`, thời gian tạo (`CREATED`), và kích thước (`SIZE`).
-
----
-
-## 3. Khởi chạy Container cơ bản
-
+### Bước 2: Khởi chạy Container và ánh xạ cổng (`-p`)
 ```bash
-docker run \
+docker run -d \
   --name docker-learning \
   -p 8080:3000 \
   docker-learning:1.0
 ```
+* `-d`: Chạy ngầm dưới nền (Detached mode).
+* `--name docker-learning`: Đặt tên dễ nhớ cho Container.
+* `-p 8080:3000`: Ánh xạ **cổng `8080` của máy thật** vào **cổng `3000` bên trong Container**.
 
-* **Chức năng**: Tạo và khởi chạy một container mới từ image `docker-learning:1.0`.
-* **Chi tiết tham số**:
-  * `--name docker-learning`: Đặt tên định danh cho container là `docker-learning` để tiện quản lý (thay vì Docker tự sinh tên ngẫu nhiên).
-  * `-p 8080:3000` (`--publish`): Ánh xạ cổng theo cú pháp `PORT_MÁY_THẬT:PORT_CONTAINER`.
-    * Cổng `8080` trên máy của bạn (host) sẽ chuyển tiếp vào cổng `3000` của ứng dụng Node.js bên trong container.
-  * *Mẹo*: Thêm cờ `-d` (`--detach`) nếu muốn container chạy ngầm dưới nền.
-
----
-
-## 4. Xoá Container
-
+Kiểm tra bằng `curl` hoặc mở trình duyệt tại `http://localhost:8080`:
 ```bash
-docker rm -f docker-learning
+curl http://localhost:8080
+# Kết quả: {"message":"Hello from Docker!","environment":"development"}
 ```
 
-* **Chức năng**: Xoá bỏ container có tên `docker-learning`.
-* **Chi tiết tham số**:
-  * `-f` (`--force`): Ép buộc dừng (kill) container nếu nó đang chạy trước khi xoá. Nếu không có `-f`, bạn phải chạy `docker stop docker-learning` trước rồi mới `docker rm` được.
-
----
-
-## 5. Chạy Container với Biến Môi Trường (Environment Variable)
-
+### Bước 3: Xem log, inspect và truy cập vào bên trong Container
 ```bash
-docker run \
+# Xem container đang chạy
+docker ps
+
+# Xem log stdout/stderr của app Node.js
+docker logs -f docker-learning
+
+# Xem toàn bộ cấu hình mạng/biến môi trường dạng JSON
+docker inspect docker-learning
+
+# Mở shell tương tác bên trong container (dùng sh vì chạy Alpine Linux)
+docker exec -it docker-learning sh
+# Gõ `exit` để thoát
+```
+
+### Bước 4: Thử chạy với biến môi trường (`-e`)
+Xoá container cũ rồi chạy lại với biến `APP_ENV=production`:
+```bash
+docker rm -f docker-learning
+
+docker run -d \
   --name docker-learning \
   -p 8080:3000 \
   -e APP_ENV=production \
   docker-learning:1.0
 ```
-
-* **Chức năng**: Khởi chạy container đồng thời tiêm biến môi trường vào ứng dụng.
-* **Chi tiết tham số**:
-  * `-e APP_ENV=production` (`--env`): Thiết lập biến môi trường `APP_ENV` với giá trị `production`.
-  * Đoạn mã trong `server.js` (`process.env.APP_ENV`) sẽ đọc được giá trị này và trả về trong phản hồi JSON.
-
----
-
-## 6. Kiểm tra các Container đang hoạt động
-
+Kiểm tra lại kết quả:
 ```bash
-docker ps
+curl http://localhost:8080
+# Kết quả: {"message":"Hello from Docker!","environment":"production"}
 ```
 
-* **Chức năng**: Liệt kê danh sách các container **đang chạy**.
-* **Mẹo mở rộng**:
-  * `docker ps -a`: Liệt kê **tất cả** container (bao gồm cả các container đã dừng/Exited).
-
----
-
-## 7. Xem Log của Container
-
+### Bước 5: Dọn dẹp tài nguyên
 ```bash
-docker logs docker-learning
+docker rm -f docker-learning
+docker rmi docker-learning:1.0
 ```
 
-* **Chức năng**: In ra toàn bộ log đầu ra (`stdout` / `stderr`) do ứng dụng bên trong container tạo ra (ví dụ: `Server running on port 3000`).
-* **Mẹo mở rộng**:
-  * `docker logs -f docker-learning`: Theo dõi log trực tiếp theo thời gian thực (giống `tail -f`).
-
 ---
 
-## 8. Xem thông tin chi tiết Container
+## 5. Bảng tra cứu lệnh Docker cơ bản
 
-```bash
-docker inspect docker-learning
-```
-
-* **Chức năng**: Trả về toàn bộ thông tin chi tiết cấp thấp (low-level) của container dưới định dạng JSON.
-* **Bao gồm**: Địa chỉ IP nội bộ của container, cấu hình mạng, cổng forward, biến môi trường, mount ổ đĩa, trạng thái tài nguyên, v.v.
-
----
-
-## 9. Truy cập vào Terminal bên trong Container
-
-```bash
-docker exec -it docker-learning sh
-```
-
-* **Chức năng**: Mở một phiên làm việc shell tương tác trực tiếp bên trong container đang chạy.
-* **Chi tiết tham số**:
-  * `exec`: Chạy một tiến trình/lệnh bên trong container đang hoạt động.
-  * `-i` (`--interactive`): Giữ luồng STDIN mở (cho phép nhập liệu từ bàn phím).
-  * `-t` (`--tty`): Cấp phát giao diện dòng lệnh (pseudo-TTY).
-  * `sh`: Lệnh shell cần chạy (do base image `node:22-alpine` dùng Alpine Linux nên dùng `sh` thay vì `bash`).
-* *Thoát ra*: Gõ `exit` để rời khỏi container.
-
----
-
-## 10. Lệnh bổ sung hữu ích
-
-| Lệnh | Chức năng |
+| Mục đích | Câu lệnh |
 | :--- | :--- |
-| `docker stop <tên_container>` | Dừng container đang chạy |
-| `docker rmi <tên_image:tag>` | Xoá một Docker Image khỏi máy |
-| `docker system prune` | Dọn dẹp các container đã dừng, network và image không dùng đến |
+| Build Image từ Dockerfile hiện tại | `docker build -t <tên>:<tag> .` |
+| Liệt kê các Image đang có trên máy | `docker images` (hoặc `docker image ls`) |
+| Chạy Container mới (chạy ngầm + map port) | `docker run -d --name <tên> -p 8080:3000 <image>` |
+| Xem Container đang chạy / tất cả Container | `docker ps` / `docker ps -a` |
+| Xem log ứng dụng theo thời gian thực | `docker logs -f <tên-container>` |
+| Mở terminal bên trong Container | `docker exec -it <tên-container> sh` |
+| Xem thông tin chi tiết cấp thấp (JSON) | `docker inspect <tên-container>` |
+| Dừng hoặc ép xoá Container | `docker stop <tên>` / `docker rm -f <tên>` |
+| Xoá Image | `docker rmi <tên>:<tag>` |
+| Dọn dẹp toàn bộ rác (container tắt, network, cache thừa) | `docker system prune` |

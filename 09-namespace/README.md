@@ -1,135 +1,156 @@
-# Kubernetes - Khái niệm Cơ Bản về Namespace
+# Bài 09: Namespace — Phân Chia Vùng Làm Việc Logic Trong Cluster
 
-Tài liệu này giải thích chi tiết về **Namespace**, cách phân chia môi trường (`dev`, `staging`, `prod`), quy tắc ánh xạ tên (naming convention), cơ chế gán nhãn (labels/selectors) trong manifest, cùng các câu lệnh `kubectl` thiết yếu để làm việc với Namespace.
-
----
-
-## 1. Namespace là gì? Tại sao cần Namespace?
-
-Trong Kubernetes, **Namespace** giống như các "căn phòng riêng" (virtual cluster) trên cùng một cụm máy chủ vật lý.
-
-### Lợi ích chính của Namespace:
-* **Tránh đụng độ tên (Name Isolation):** Hai nhóm làm việc hoặc hai môi trường (`dev` và `prod`) đều có thể đặt tên Service là `web` mà không sợ bị trùng lặp.
-* **Tách biệt môi trường:** Phân chia rõ ràng giữa `development`, `staging`, và `production`.
-* **Giới hạn tài nguyên (Resource Quotas):** Có thể giới hạn CPU/RAM tối đa cho từng namespace (ví dụ: `dev` tối đa 4 Core CPU, `prod` tối đa 16 Core CPU).
-* **Phân quyền truy cập (RBAC):** Cấp quyền cho developer chỉ được can thiệp vào namespace `dev`, không được chạm vào `prod`.
-
-> 📌 **Lưu ý:** Namespace chỉ cô lập về mặt logic và quản lý tài nguyên, mặc định mạng (network) giữa các Namespace vẫn có thể thông nhau trừ khi cấu hình NetworkPolicy để chặn lại.
+Tài liệu này giải thích khái niệm **Namespace**, sự khác biệt giữa **Namespace** và **Node**, quy tắc ánh xạ tên (Name Mapping) trong Deployment/Service, phân biệt 3 vị trí khai báo `labels`, và hướng dẫn thực hành tách môi trường `dev` / `staging`.
 
 ---
 
-## 2. Quy tắc đặt tên (Name Mapping) trong Deployment & Service
+## 1. Đặt vấn đề: Tại sao cần Namespace?
 
-Xem ví dụ trong `09-namespace/deployment.yaml`:
+Nếu cả công ty hoặc nhiều môi trường (`dev`, `staging`, `prod`) đều đặt hết tài nguyên vào một chỗ (`default`):
+1. **Đụng độ tên (Name Collision):** Không thể có hai Service cùng tên `web` hoặc `postgres` nằm chung một nơi.
+2. **Nguy hiểm khi thao tác:** Gõ nhầm lệnh `kubectl delete` rất dễ xoá nhầm tài nguyên của môi trường `prod` trong lúc đang test `dev`.
+3. **Không tách biệt quyền và hạn mức:** Khó giới hạn RAM/CPU riêng cho từng nhóm hoặc phân quyền ai được chạm vào môi trường nào.
+
+👉 **Namespace** hoạt động như các **"vách ngăn logic" (Virtual Clusters)** chia nhỏ một Cluster Kubernetes thành nhiều vùng làm việc độc lập.
+
+---
+
+## 2. Kiến thức cốt lõi
+
+```text
+Cluster (Toàn bộ cụm Kubernetes)
+ ├── Node 1 (Máy chủ vật lý A)          ──▶  Tài nguyên cấp Cluster (không thuộc Namespace)
+ │    ├── Pod [namespace: dev]
+ │    └── Pod [namespace: prod]
+ │
+ └── Namespaces (Phân chia logic)
+      ├── default       (Nơi chứa mặc định nếu không khai báo namespace)
+      ├── dev           (Môi trường phát triển - có Deployment `web`, Service `web`)
+      ├── staging       (Môi trường kiểm thử)
+      └── kube-system   (Chứa các thành phần lõi K8s: coredns, local-path...)
+```
+
+### Những nguyên tắc cực kỳ quan trọng:
+1. **Namespace ≠ Node:** Namespace là phân chia về **logic/quản lý**, còn Node là máy chủ **vật lý**. Pod ở `dev` và Pod ở `prod` hoàn toàn có thể chạy chung trên cùng 1 Node.
+2. **Tài nguyên `Namespaced` vs `Cluster-scoped`:**
+   * **Thuộc Namespace:** `Pod`, `Deployment`, `Service`, `ConfigMap`, `Secret`, `PVC`.
+   * **Cấp toàn Cluster (không thuộc Namespace nào):** `Node`, `PersistentVolume (PV)`, `StorageClass`, và chính `Namespace`.
+3. **Trùng tên khác loại & khác Namespace:**
+   * Trong cùng namespace `dev`, một `Deployment` và một `Service` được phép cùng tên `web` vì chúng khác `kind`.
+   * Hai `Deployment` cùng tên `web` được phép tồn tại song song nếu một cái ở `dev` và một cái ở `staging`.
+
+---
+
+## 3. Giải phẫu cấu hình & Quy tắc đặt tên (`deployment.yaml` & `service.yaml`)
+
+### 3.1. Phân biệt 3 vị trí khai báo `labels` trong `09-namespace/deployment.yaml`
 ```yaml
 apiVersion: apps/v1
 kind: Deployment
 
 metadata:
-  name: web              # <-- Tên Deployment
-  namespace: dev         # <-- Namespace sở hữu
-  labels:
+  name: web
+  namespace: dev           # Chỉ định Deployment nằm trong namespace `dev`
+  labels:                  # [VỊ TRÍ 1] Nhãn của chính Deployment (KHÔNG bắt buộc khớp [2]/[3])
     app: nginx
     env: dev
 
 spec:
   replicas: 2
-  ...
-  template:
-    ...
-    spec:
-      containers:
-        - name: nginx    # <-- Tên Container
-          image: nginx:alpine
-```
 
-### Cách Kubernetes tự động sinh và map tên:
-| Đối tượng | Quy tắc đặt tên | Ví dụ thực tế |
-| :--- | :--- | :--- |
-| **Deployment** | Lấy từ `metadata.name` | `web` |
-| **ReplicaSet** | `<Tên-Deployment>-<Mã-hash-template>` | `web-5499c6768` |
-| **Pod** | `<Tên-ReplicaSet>-<Chuỗi-ngẫu-nhiên>` | `web-5499c6768-lrscz`<br>`web-5499c6768-w76vl` |
-| **Container** | Lấy từ `spec.template.spec.containers[0].name` | `nginx` |
-
-> 💡 **Trùng tên giữa Deployment và Service:**  
-> Trong cùng namespace `dev`, bạn hoàn toàn có thể tạo một Service có `metadata.name: web` đi kèm Deployment `web` vì chúng là hai loại tài nguyên khác nhau (`kind: Service` vs `kind: Deployment`).
-
----
-
-## 3. Phân biệt 3 vị trí khai báo `labels` trong Deployment
-
-Trong một file manifest Deployment, bạn sẽ thấy `labels` xuất hiện ở 3 vị trí khác nhau:
-
-```yaml
-metadata:
-  name: web
-  namespace: dev
-  labels:                  # [1] Nhãn của chính Deployment
-    app: nginx
-    env: dev
-
-spec:
   selector:
-    matchLabels:           # [2] Bộ lọc (kính lúp) để Deployment tìm Pod
+    matchLabels:           # [VỊ TRÍ 2] Bộ lọc tìm Pod con (BẮT BUỘC khớp [3])
       app: nginx
       env: dev
 
   template:
     metadata:
-      labels:              # [3] Nhãn dán lên từng Pod con được sinh ra
+      labels:              # [VỊ TRÍ 3] Nhãn dán lên các Pod con được sinh ra
         app: nginx
         env: dev
+
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:alpine
+          ports:
+            - containerPort: 80
 ```
 
-### Ý nghĩa từng vị trí:
-1. **`[3] template.metadata.labels` (Dán lên Pod con):**  
-   Mỗi Pod khi được sinh ra sẽ mang các tem nhãn này.
-2. **`[2] spec.selector.matchLabels` (Bộ lọc tìm Pod):**  
-   Deployment nhìn vào nhãn này để biết Pod nào thuộc quyền kiểm soát của nó.  
-   ⚠️ **Bắt buộc:** Vị trí `[2]` và `[3]` **phải khớp nhau 100%**. Nếu lệch, K8s sẽ báo lỗi và từ chối `apply`.
-3. **`[1] metadata.labels` (Dán lên chính Deployment):**  
-   Dán tem nhãn lên "người mẹ" Deployment. Dùng để quản trị viên lọc nhanh các tài nguyên (ví dụ: `kubectl get deployment -l env=dev`).  
-   *Vị trí này không bắt buộc phải giống `[2]` và `[3]`.*
+* **Vị trí `[2]` và `[3]`:** Bắt buộc phải khớp nhau 100% để Deployment nhận ra Pod con (và `service.yaml` cũng dùng đúng cặp nhãn `app: nginx, env: dev` ở `selector` để nối tới các Pod này).
+* **Vị trí `[1]`:** Là nhãn dán lên "người mẹ" Deployment để tiện lọc (`kubectl get deployment -n dev -l env=dev`). Việc viết giống `[2]/[3]` chỉ là thói quen đồng bộ.
+
+### 3.2. Quy tắc Kubernetes tự map tên (Name Mapping)
+| Đối tượng | Quy tắc đặt tên | Ví dụ thực tế |
+| :--- | :--- | :--- |
+| **Deployment** | Lấy từ `metadata.name` | `web` |
+| **ReplicaSet** | `<Tên-Deployment>-<Mã-hash-template>` | `web-5499c6768` |
+| **Pod** | `<Tên-ReplicaSet>-<Chuỗi-ngẫu-nhiên>` | `web-5499c6768-lrscz` |
+| **Container** | Lấy từ `spec.template.spec.containers[0].name` | `nginx` |
 
 ---
 
-## 4. Tổng hợp các câu lệnh `kubectl` với Namespace
+## 4. Hướng dẫn thực hành từng bước (trên OrbStack)
 
-### 1. Quản lý Namespace
-| Lệnh | Chức năng |
-| :--- | :--- |
-| `kubectl get namespaces` (hoặc `kubectl get ns`) | Liệt kê tất cả các Namespace trong cụm |
-| `kubectl create namespace dev` | Tạo nhanh namespace `dev` |
-| `kubectl delete namespace dev` | Xoá namespace `dev` (**Cực kỳ cẩn thận:** Toàn bộ tài nguyên bên trong sẽ bị xoá sạch) |
-
-### 2. Thao tác tài nguyên theo Namespace
-| Lệnh | Chức năng |
-| :--- | :--- |
-| `kubectl apply -f deployment.yaml` | Áp dụng tài nguyên (nếu file đã có `namespace: dev` thì tự vào namespace đó) |
-| `kubectl get pods -n dev` | Xem danh sách Pod trong namespace `dev` |
-| `kubectl get svc -n dev` | Xem danh sách Service trong namespace `dev` |
-| `kubectl get all -n dev` | Xem toàn bộ tài nguyên trong namespace `dev` |
-| `kubectl get pods -A` (hoặc `--all-namespaces`) | Xem danh sách Pod trên **tất cả** các namespace |
-
-### 3. Tương tác và Gỡ lỗi bên trong Namespace
-| Lệnh | Chức năng |
-| :--- | :--- |
-| `kubectl describe pod <tên-pod> -n dev` | Xem chi tiết cấu hình và Events của Pod trong namespace `dev` |
-| `kubectl logs <tên-pod> -n dev` | Xem log của Pod trong namespace `dev` |
-| `kubectl exec -it <tên-pod> -n dev -- sh` | **Truy cập terminal vào Pod** trong namespace `dev` |
-
-### 4. Mẹo: Đổi Namespace mặc định của Terminal
-Để không phải gõ thêm cờ `-n <namespace>` ở mỗi câu lệnh:
-
+### Bước 1: Tạo 2 Namespace `dev` và `staging`
 ```bash
-# Đổi namespace làm việc mặc định sang dev:
-kubectl config set-context --current --namespace=dev
+kubectl create namespace dev
+kubectl create namespace staging
+kubectl get ns
+```
 
-# Giờ bạn có thể gõ ngắn gọn:
-kubectl get pods
-kubectl get svc
-kubectl exec -it <tên-pod> -- sh
+### Bước 2: Triển khai ứng dụng vào Namespace `dev`
+```bash
+kubectl apply -f 09-namespace/deployment.yaml
+kubectl apply -f 09-namespace/service.yaml
+```
+Kiểm tra tài nguyên trong `dev` (chú ý phải có cờ `-n dev`, nếu không K8s sẽ tìm ở `default`):
+```bash
+kubectl get all -n dev
+kubectl get pods -n dev --show-labels
+kubectl get endpointslices -n dev -l kubernetes.io/service-name=web
+```
 
-# Muốn chuyển về lại default:
+### Bước 3: Thử tương tác với Pod trong một Namespace cụ thể (ví dụ `staging`)
+```bash
+# Tạo nhanh 1 Pod thử nghiệm trong namespace staging
+kubectl run my-nginx --image=nginx:alpine -n staging
+kubectl get pods -n staging
+
+# Truy cập terminal vào Pod trong namespace staging
+kubectl exec -it my-nginx -n staging -- sh
+```
+
+### Bước 4: Mẹo đổi Namespace mặc định cho Terminal (đỡ gõ `-n ...` lặp lại)
+```bash
+# Chuyển context mặc định sang staging
+kubectl config set-context --current --namespace=staging
+kubectl get pods     # Lúc này tự hiểu là lấy pod trong staging
+
+# Chuyển lại về default khi xong việc
 kubectl config set-context --current --namespace=default
 ```
+
+### Bước 5: Dọn dẹp tài nguyên
+```bash
+kubectl delete -f 09-namespace/service.yaml
+kubectl delete -f 09-namespace/deployment.yaml
+
+# Xoá namespace sẽ tự động xoá sạch MỌI tài nguyên còn bên trong (như Pod my-nginx ở staging)
+kubectl delete namespace dev staging
+kubectl get ns
+```
+
+---
+
+## 5. Bảng tra cứu lệnh `kubectl` với Namespace
+
+| Mục đích | Câu lệnh |
+| :--- | :--- |
+| Liệt kê tất cả các Namespace | `kubectl get ns` (hoặc `kubectl get namespaces`) |
+| Tạo / Xoá Namespace | `kubectl create ns <tên>` / `kubectl delete ns <tên>` |
+| Xem tài nguyên trong 1 Namespace cụ thể | `kubectl get all -n <tên-ns>` |
+| Xem Pod trên **tất cả** các Namespace cùng lúc | `kubectl get pods -A` |
+| Xem chi tiết / Log / Exec vào Pod trong Namespace | `kubectl describe\|logs\|exec ... -n <tên-ns>` |
+| Đổi Namespace mặc định cho terminal hiện tại | `kubectl config set-context --current --namespace=<tên-ns>` |
+| Kiểm tra loại tài nguyên nào thuộc Namespace / Cluster | `kubectl api-resources --namespaced=true\|false` |
