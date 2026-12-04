@@ -199,8 +199,9 @@ spec:
 Apply và theo dõi:
 ```bash
 kubectl apply -f 17-workloads/job-demo.yaml
-kubectl get jobs,pods -w
+kubectl get pods -l job-name=count-job -w
 ```
+*(Sau khi nhấn `Ctrl + C`, chạy `kubectl get jobs,pods` để xem trạng thái hoàn tất của cả Job và Pod).*
 👉 **Quan sát:** Sau 5 giây, Pod chuyển từ `Running` sang **`Completed`**, `COMPLETIONS` của Job là **`1/1`**, và Pod **không tự khởi động lại nữa**.
 Xem log kết quả:
 ```bash
