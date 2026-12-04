@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: oom-demo
+spec:
+  containers:
+    - name: memory-hog
+      image: python:3.12-alpine
+      command:
+        ['python', '-c', "a = 'x' * 80_000_000; import time; time.sleep(60)"]
+      resources:
+        requests:
+          memory: '16Mi'
+          cpu: '50m'
+        limits:
+          memory: '32Mi'
+          cpu: '200m'

@@ -11,7 +11,7 @@ Quy trình chuẩn để soạn bài giảng Kubernetes tiếp theo, viết `REA
 ## 1. Xác định tiến độ & Lộ trình hiện tại
 Trước khi soạn bài mới hoặc gợi ý bài tiếp theo, luôn chạy `ls -d [0-9]*` để kiểm tra các thư mục hiện có thay vì đoán.
 
-- **Các bài đã có (tính đến `15-service-ingress`):**
+- **Các bài đã có (tính đến `16-probes-resources`):**
   - `03-docker`, `04-compose`
   - `06-pod`, `07-deployment` (+ Service `ClusterIP`)
   - `09-namespace`, `10-debug`
@@ -19,11 +19,13 @@ Trước khi soạn bài mới hoặc gợi ý bài tiếp theo, luôn chạy `l
   - `13-volume` (`emptyDir`)
   - `14-pv-pvc` (`PersistentVolume`, `PersistentVolumeClaim`, `StorageClass`)
   - `15-service-ingress` (`NodePort`, `LoadBalancer`, `Ingress`)
+  - `16-probes-resources` (`LivenessProbe`, `ReadinessProbe`, `StartupProbe`, `resources`)
 - **Lộ trình đề xuất tiếp theo:**
-  - `16-probes-resources`: `LivenessProbe`, `ReadinessProbe`, `StartupProbe` và `resources` (`requests`/`limits`)
   - `17-workloads`: `StatefulSet`, `Job`, `CronJob`, `DaemonSet`
   - `18-autoscaling-helm`: `HPA` (HorizontalPodAutoscaler) & đóng gói với `Helm`
   - `19-mini-project`: Triển khai hệ thống hoàn chỉnh (Frontend + Backend + Postgres PVC + ConfigMap/Secret + Ingress)
+  - `20-argocd-gitops`: GitOps Continuous Delivery với `ArgoCD` (tự động đồng bộ manifest/Helm từ Git lên cụm OrbStack)
+  - `21-cluster-mgmt-monitoring`: Quản trị & Giám sát cụm (`k9s`, kiến trúc `Rancher` quản lý multi-cluster, `Prometheus + Grafana`)
 
 ## 2. Quy trình soạn bài học mới (`XX-<topic>/README.md`)
 1. **Kiểm tra hạ tầng thực tế (nếu bài liên quan addon/storage/ingress):**
