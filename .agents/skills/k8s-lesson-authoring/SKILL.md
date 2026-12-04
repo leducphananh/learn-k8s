@@ -11,7 +11,7 @@ Quy trình chuẩn để soạn bài giảng Kubernetes tiếp theo, viết `REA
 ## 1. Xác định tiến độ & Lộ trình hiện tại
 Trước khi soạn bài mới hoặc gợi ý bài tiếp theo, luôn chạy `ls -d [0-9]*` để kiểm tra các thư mục hiện có thay vì đoán.
 
-- **Các bài đã có (tính đến `18-autoscaling-helm`):**
+- **Các bài đã có (tính đến `19-mini-project`):**
   - `03-docker`, `04-compose`
   - `06-pod`, `07-deployment` (+ Service `ClusterIP`)
   - `09-namespace`, `10-debug`
@@ -22,8 +22,8 @@ Trước khi soạn bài mới hoặc gợi ý bài tiếp theo, luôn chạy `l
   - `16-probes-resources` (`LivenessProbe`, `ReadinessProbe`, `StartupProbe`, `resources`)
   - `17-workloads` (`StatefulSet`, `Job`, `CronJob`, `DaemonSet`)
   - `18-autoscaling-helm` (`HPA`, `Metrics Server`, `Helm`)
+  - `19-mini-project` (Hệ thống 3 tầng: Frontend Nginx + Backend Node.js + Postgres StatefulSet + Ingress)
 - **Lộ trình đề xuất tiếp theo:**
-  - `19-mini-project`: Triển khai hệ thống hoàn chỉnh (Frontend + Backend + Postgres PVC + ConfigMap/Secret + Ingress)
   - `20-argocd-gitops`: GitOps Continuous Delivery với `ArgoCD` (tự động đồng bộ manifest/Helm từ Git lên cụm OrbStack)
   - `21-cluster-mgmt-monitoring`: Quản trị & Giám sát cụm (`k9s`, kiến trúc `Rancher` quản lý multi-cluster, `Prometheus + Grafana`)
 

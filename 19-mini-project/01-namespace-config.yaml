@@ -1,0 +1,64 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mini-app
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: db-secret
+  namespace: mini-app
+type: Opaque
+stringData:
+  POSTGRES_DB: app
+  POSTGRES_USER: app
+  POSTGRES_PASSWORD: super-secret-password
+  DB_NAME: app
+  DB_USER: app
+  DB_PASSWORD: super-secret-password
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backend-config
+  namespace: mini-app
+data:
+  APP_ENV: production
+  PORT: '3000'
+  DB_HOST: postgres-0.postgres-headless
+  DB_PORT: '5432'
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: frontend-config
+  namespace: mini-app
+data:
+  default.conf: |
+    server {
+        listen 80;
+
+        location / {
+            root /usr/share/nginx/html;
+            index index.html;
+        }
+
+        location /api/ {
+            proxy_pass http://backend-service:3000/;
+            proxy_set_header Host $host;
+        }
+    }
+  index.html: |
+    <!DOCTYPE html>
+    <html lang="vi">
+    <head><meta charset="UTF-8"><title>K8s Mini Project</title></head>
+    <body style="font-family: sans-serif; max-width: 640px; margin: 40px auto;">
+      <h1>Kubernetes 3-Tier Mini Project</h1>
+      <p>Frontend (Nginx) -> Backend (Node.js x2) -> Database (PostgreSQL StatefulSet)</p>
+      <ul>
+        <li><a href="/api">/api</a> - Thông tin Backend &amp; Environment</li>
+        <li><a href="/api/health">/api/health</a> - Health check</li>
+        <li><a href="/api/db">/api/db</a> - Kiểm tra kết nối PostgreSQL</li>
+      </ul>
+    </body>
+    </html>
