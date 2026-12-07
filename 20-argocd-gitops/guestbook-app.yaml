@@ -1,0 +1,28 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: guestbook
+  namespace: argocd # Application luôn khai báo nằm trong namespace của ArgoCD
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io # Khi xoá Application, tự xoá sạch Pod/Svc nó đã tạo
+spec:
+  project: default
+
+  # 1. NGUỒN (Git Repository chứa YAML hoặc Helm Chart)
+  source:
+    repoURL: https://github.com/argoproj/argocd-example-apps.git
+    targetRevision: HEAD # Nhánh (main/HEAD) hoặc Tag Git muốn theo dõi
+    path: guestbook # Thư mục con bên trong repo
+
+  # 2. ĐÍCH (Triển khai lên cụm & namespace nào)
+  destination:
+    server: https://kubernetes.default.svc # Chính cụm K8s nơi ArgoCD đang chạy
+    namespace: guestbook
+
+  # 3. CHÍNH SÁCH ĐỒNG BỘ
+  syncPolicy:
+    automated:
+      prune: true # Xoá file trên Git -> Tự xoá trên Cluster
+      selfHeal: true # Sửa tay trên Cluster -> Tự ép về giống Git
+    syncOptions:
+      - CreateNamespace=true # Tự tạo namespace đích nếu chưa tồn tại
