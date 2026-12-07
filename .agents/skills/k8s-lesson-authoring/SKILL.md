@@ -11,7 +11,7 @@ Quy trình chuẩn để soạn bài giảng Kubernetes tiếp theo, viết `REA
 ## 1. Xác định tiến độ & Lộ trình hiện tại
 Trước khi soạn bài mới hoặc gợi ý bài tiếp theo, luôn chạy `ls -d [0-9]*` để kiểm tra các thư mục hiện có thay vì đoán.
 
-- **Các bài đã có (tính đến `21-cluster-mgmt-monitoring`):**
+- **Các bài đã có (tính đến `22-rbac-security`):**
   - `03-docker`, `04-compose`
   - `06-pod`, `07-deployment` (+ Service `ClusterIP`)
   - `09-namespace`, `10-debug`
@@ -25,8 +25,8 @@ Trước khi soạn bài mới hoặc gợi ý bài tiếp theo, luôn chạy `l
   - `19-mini-project` (Hệ thống 3 tầng: Frontend Nginx + Backend Node.js + Postgres StatefulSet + Ingress)
   - `20-argocd-gitops` (GitOps Continuous Delivery với `ArgoCD`)
   - `21-cluster-mgmt-monitoring` (Quản trị & Giám sát cụm: `k9s`, kiến trúc `Rancher`, `Prometheus + Grafana`)
+  - `22-rbac-security` (Phân quyền `RBAC`, Pod `securityContext` & `NetworkPolicy`)
 - **Chủ đề nâng cao gợi ý thêm (nếu muốn mở rộng tiếp):**
-  - `22-rbac-security`: Phân quyền `RBAC` (`ServiceAccount`, `Role`, `RoleBinding`), `NetworkPolicy` & bảo mật Pod
   - `23-cicd-pipeline`: Kết hợp GitHub Actions (build & push Docker image) + ArgoCD (GitOps auto-deploy) trọn vẹn từ đầu đến cuối
 
 ## 2. Quy trình soạn bài học mới (`XX-<topic>/README.md`)
