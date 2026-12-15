@@ -7,9 +7,9 @@ Khi làm việc trong repository tự học Kubernetes này, Agent luôn tuân t
    - Khi giải thích các khái niệm trừu tượng hoặc dễ gây nhầm lẫn (ví dụ: `port` vs `targetPort` vs `nodePort`, L4 vs L7, `Cluster` vs `Node` vs `Namespace`), luôn minh hoạ bằng **ví dụ có con số khác nhau** và **ẩn dụ đời thường trực quan**.
 
 2. **Môi trường thực hành mặc định:**
-   - Người học dùng **OrbStack Kubernetes trên macOS**:
-     - StorageClass mặc định: `local-path` (`WaitForFirstConsumer`, `Delete`).
-     - `ClusterIP` truy cập được trực tiếp từ terminal Mac; `NodePort` tự ánh xạ sang `http://localhost:<NodePort>`; `LoadBalancer` và `Ingress` hỗ trợ wildcard DNS `*.k8s.orb.local`.
+   - Người học thực hành luân phiên trên **2 môi trường**:
+     - **macOS + OrbStack Kubernetes:** StorageClass mặc định `local-path` (`WaitForFirstConsumer`, `Delete`); gọi thẳng `ClusterIP`/`Pod IP` từ terminal Mac; `NodePort` map sang `http://localhost:<NodePort>`; `LoadBalancer`/`Ingress` hỗ trợ wildcard DNS `*.k8s.orb.local`; cài công cụ qua `brew`.
+     - **Windows + Docker Desktop (Kubernetes enabled):** StorageClass mặc định `hostpath` (`Immediate`, `Delete`); **không** gọi thẳng `ClusterIP` từ host (cần `kubectl port-forward`); `LoadBalancer`/`NodePort` truy cập qua `http://localhost`; với `Ingress` dùng tên miền `*.localhost` (hoặc sửa `C:\Windows\System32\drivers\etc\hosts` / `curl.exe -H "Host: ..."`). Cài công cụ qua `winget` và khuyến khích chạy lệnh bash trong **Git Bash** (lưu ý PowerShell có `curl` là alias của `Invoke-WebRequest`).
 
 3. **Quy chuẩn file `.yaml` & soạn bài học:**
    - **File `.yaml` phải sạch:** Không chèn comment giải thích dài dòng vào bên trong các file `.yaml` thực hành (trừ khi người học yêu cầu). Phần giải thích tập trung ở `README.md`.

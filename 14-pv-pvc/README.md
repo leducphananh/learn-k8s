@@ -59,8 +59,8 @@ Kubernetes tách riêng việc **cung cấp hạ tầng lưu trữ** và **sử 
 
 ### 3.2. `volumeBindingMode` (Thời điểm ghép nối PV - PVC)
 Khi chạy `kubectl get sc`, bạn sẽ thấy cột `VOLUMEBINDINGMODE`:
-* **`Immediate`:** Tạo PVC xong là K8s tạo PV và ghép (`Bound`) ngay lập tức.
-* **`WaitForFirstConsumer`:** (Mặc định trên `local-path` của OrbStack) — Khi mới tạo PVC, nó sẽ đứng ở trạng thái **`Pending`**. K8s cố tình **chờ đến khi có Pod đầu tiên gắn vào PVC** mới thực sự tạo PV trên đúng Node mà Pod đó được xếp lịch chạy.
+* **`Immediate`:** (Mặc định trên **`hostpath` của Docker Desktop Windows**) — Tạo PVC xong là K8s tạo PV và ghép (`Bound`) ngay lập tức.
+* **`WaitForFirstConsumer`:** (Mặc định trên **`local-path` của OrbStack macOS**) — Khi mới tạo PVC, nó sẽ đứng ở trạng thái **`Pending`**. K8s cố tình **chờ đến khi có Pod đầu tiên gắn vào PVC** mới thực sự tạo PV trên đúng Node mà Pod đó được xếp lịch chạy.
 
 ### 3.3. `persistentVolumeReclaimPolicy` (Số phận PV khi xoá PVC)
 * **`Delete`:** Khi bạn xoá PVC, Kubernetes **xoá luôn cả PV và dữ liệu vật lý** bên dưới.
@@ -91,7 +91,9 @@ Kubernetes có một Finalizer mặc định là `kubernetes.io/pvc-protection`:
 ```bash
 kubectl get sc
 ```
-👉 Trên OrbStack, bạn sẽ thấy StorageClass mặc định là `local-path` với `VOLUMEBINDINGMODE` là **`WaitForFirstConsumer`** và `RECLAIMPOLICY` là **`Delete`**.
+👉 Tuỳ theo môi trường bạn đang thực hành:
+* **macOS (OrbStack):** Thấy `local-path (default)` với `VOLUMEBINDINGMODE` là **`WaitForFirstConsumer`** và `RECLAIMPOLICY` là **`Delete`**.
+* **Windows (Docker Desktop):** Thấy `hostpath (default)` với `VOLUMEBINDINGMODE` là **`Immediate`** và `RECLAIMPOLICY` là **`Delete`**.
 
 ---
 
@@ -115,7 +117,9 @@ spec:
 kubectl apply -f 14-pv-pvc/pvc.yaml
 kubectl get pvc
 ```
-👉 **Quan sát:** Cột `STATUS` đang là **`Pending`** vì StorageClass để chế độ `WaitForFirstConsumer` (chờ có Pod đầu tiên dùng đến mới tạo PV).
+👉 **Quan sát:**
+* Trên **OrbStack (macOS):** Cột `STATUS` đang là **`Pending`** vì `local-path` dùng chế độ `WaitForFirstConsumer` (chờ có Pod đầu tiên dùng đến mới tạo PV).
+* Trên **Docker Desktop (Windows):** Cột `STATUS` sẽ nhảy thẳng sang **`Bound`** ngay lập tức vì `hostpath` dùng chế độ `Immediate`.
 
 ---
 

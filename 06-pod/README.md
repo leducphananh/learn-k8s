@@ -1,6 +1,6 @@
 # Bài 06: Pod — Đơn Vị Triển Khai Nhỏ Nhất Trong Kubernetes
 
-Tài liệu này giải thích khái niệm **Pod**, mối quan hệ giữa **Container** và **Pod**, cấu trúc 4 trường gốc của một file manifest Kubernetes (`pod.yaml`), vòng đời/trạng thái của Pod, cùng hướng dẫn thực hành trên OrbStack.
+Tài liệu này giải thích khái niệm **Pod**, mối quan hệ giữa **Container** và **Pod**, cấu trúc 4 trường gốc của một file manifest Kubernetes (`pod.yaml`), vòng đời/trạng thái của Pod, cùng hướng dẫn thực hành trên macOS (OrbStack) & Windows (Docker Desktop).
 
 ---
 
@@ -68,7 +68,7 @@ spec:                        # 4. Đặc tả kỹ thuật (Mong muốn K8s ch�
 
 ---
 
-## 4. Hướng dẫn thực hành từng bước (trên OrbStack)
+## 4. Hướng dẫn thực hành từng bước (macOS OrbStack & Windows Docker Desktop)
 
 ### Bước 1: Tạo Pod từ file `06-pod/pod.yaml`
 ```bash
@@ -90,16 +90,18 @@ kubectl exec -it nginx-pod -- sh
 ```
 
 ### Bước 3: Truy cập thử nghiệm vào Nginx
-Vì bạn đang dùng **OrbStack trên macOS**, bạn có 2 cách test:
-1. **Truy cập thẳng IP của Pod** (lấy từ `kubectl get pod -o wide`):
-   ```bash
-   curl http://<IP-CỦA-POD>
-   ```
-2. **Dùng Port Forward** (chuẩn chung cho mọi cụm K8s):
+Tuỳ theo máy bạn đang dùng:
+1. **Dùng Port Forward (Chạy được trên cả Windows Docker Desktop & macOS OrbStack):**
    ```bash
    kubectl port-forward pod/nginx-pod 8080:80
    # Mở trình duyệt tại: http://localhost:8080 (Ctrl + C để dừng)
    ```
+2. **Truy cập thẳng IP của Pod *(Chỉ hỗ trợ trên macOS OrbStack)*:**
+   Lấy IP từ `kubectl get pod -o wide` rồi chạy:
+   ```bash
+   curl http://<IP-CỦA-POD>
+   ```
+   *(Trên Windows Docker Desktop không gọi thẳng Pod IP từ máy thật được — hãy dùng `port-forward` ở cách 1).*
 
 ### Bước 4: Dọn dẹp tài nguyên
 ```bash

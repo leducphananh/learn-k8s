@@ -99,7 +99,7 @@ spec:
 
 ---
 
-## 4. Hướng dẫn thực hành từng bước (trên OrbStack)
+## 4. Hướng dẫn thực hành từng bước (macOS OrbStack & Windows Docker Desktop)
 
 ### Bước 1: Triển khai `Deployment` và `Service`
 ```bash
@@ -139,6 +139,7 @@ kubectl rollout undo deployment/nginx-deployment
    kubectl get endpoints nginx-service        # Hiển thị <none>
    kubectl describe service nginx-service     # Selector: app=backend | Endpoints: <none>
    kubectl get pods -l app=backend            # No resources found
+   # Test gọi thử (trên OrbStack dùng curl http://<ClusterIP>; trên Windows dùng port-forward svc/nginx-service 8080:80 rồi gọi http://localhost:8080)
    curl --connect-timeout 3 http://<ClusterIP> # Timeout / Connection refused
    ```
 3. **Thử gán nhãn trực tiếp trên 1 Pod** để thấy K8s nối lại tức thì:
@@ -150,8 +151,9 @@ kubectl rollout undo deployment/nginx-deployment
 
 ### Bước 5: Truy cập thử & Dọn dẹp tài nguyên
 ```bash
-# Trên OrbStack có thể curl thẳng ClusterIP hoặc dùng port-forward:
+# Dùng port-forward (chạy được trên cả Windows Docker Desktop & macOS OrbStack):
 kubectl port-forward svc/nginx-service 8080:80
+# (Mẹo macOS OrbStack: Có thể gọi thẳng `curl http://<ClusterIP>` không cần port-forward)
 
 # Dọn dẹp sau khi học xong
 kubectl delete -f 07-deployment/service.yaml

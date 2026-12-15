@@ -106,7 +106,7 @@ spec:
 
 ---
 
-## 4. Hướng dẫn thực hành từng bước (trên OrbStack)
+## 4. Hướng dẫn thực hành từng bước (macOS OrbStack & Windows Docker Desktop)
 
 ### Bước 1: Tạo ConfigMap
 ```bash

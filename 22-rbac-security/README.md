@@ -60,9 +60,9 @@ Các lá chắn quan trọng nhất nên bật cho Container ở Production:
 * Mặc định: **Allow All** (mọi Pod đều nói chuyện được với mọi Pod khác).
 * Ngay khi có **ít nhất 1 `NetworkPolicy`** gắn vào Pod (qua `podSelector`), cơ chế tự động chuyển sang **Whitelist** — chặn toàn bộ kết nối khác, **chỉ cho phép** các luồng đi vào (`Ingress`) hoặc đi ra (`Egress`) được liệt kê.
 
-> ⚠️ **Lưu ý quan trọng khi thực hành trên OrbStack (macOS):**  
+> ⚠️ **Lưu ý quan trọng khi thực hành trên máy cá nhân (OrbStack macOS & Docker Desktop Windows):**  
 > `NetworkPolicy` chỉ là file luật khai báo — việc thực thi chặn gói tin phụ thuộc vào **CNI Network Plugin** của Cluster (ví dụ **Calico** hoặc **Cilium**).  
-> Cụm **OrbStack mặc định dùng Flannel**, nên lệnh `kubectl apply` file `NetworkPolicy` vẫn thành công nhưng **luật chặn sẽ bị bỏ qua** (traffic vẫn thông). Để kiểm chứng `NetworkPolicy` thật, cần cụm Production dùng Calico/Cilium (như EKS, GKE) hoặc dựng cụm local bằng `kind` cài Cilium.
+> Cả cụm **OrbStack** (dùng Flannel) lẫn **Docker Desktop** mặc định đều **không thực thi `NetworkPolicy`** — lệnh `kubectl apply` vẫn thành công nhưng **luật chặn sẽ bị bỏ qua** (traffic vẫn thông). Để kiểm chứng `NetworkPolicy` thật, cần cụm Production dùng Calico/Cilium (như EKS, GKE) hoặc dựng cụm local bằng `kind` cài Cilium.
 
 ---
 
@@ -126,7 +126,9 @@ spec:
 
 ---
 
-## 4. Hướng dẫn thực hành từng bước (trên OrbStack macOS)
+## 4. Hướng dẫn thực hành từng bước (macOS OrbStack & Windows Docker Desktop)
+
+*(Lưu ý cho Windows: Khuyến khích mở **Git Bash** đi kèm khi cài Git để chạy các lệnh shell bên dưới giống hệt macOS, đặc biệt là lệnh test `curl` ở Bước 3).*
 
 ### Phần A: Thực hành `RBAC` — Kiểm chứng phân quyền thật với API Server
 

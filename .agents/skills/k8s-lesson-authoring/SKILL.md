@@ -6,7 +6,7 @@ description: Use when creating a new Kubernetes lesson folder, writing or updati
 # Kubernetes Lesson Authoring & Cluster Check
 
 ## Overview
-Quy trình chuẩn để soạn bài giảng Kubernetes tiếp theo, viết `README.md` cho các bài thực hành hiện có, và kiểm tra dọn dẹp tài nguyên trên cụm OrbStack sau khi người học thực hành xong.
+Quy trình chuẩn để soạn bài giảng Kubernetes tiếp theo, viết `README.md` cho các bài thực hành hiện có, và kiểm tra dọn dẹp tài nguyên trên cụm (**macOS + OrbStack** hoặc **Windows + Docker Desktop**) sau khi người học thực hành xong.
 
 ## 1. Xác định tiến độ & Lộ trình hiện tại
 Trước khi soạn bài mới hoặc gợi ý bài tiếp theo, luôn chạy `ls -d [0-9]*` để kiểm tra các thư mục hiện có thay vì đoán.
@@ -24,14 +24,14 @@ Trước khi soạn bài mới hoặc gợi ý bài tiếp theo, luôn chạy `l
   - `18-autoscaling-helm` (`HPA`, `Metrics Server`, `Helm`)
   - `19-mini-project` (Hệ thống 3 tầng: Frontend Nginx + Backend Node.js + Postgres StatefulSet + Ingress)
   - `20-argocd-gitops` (GitOps Continuous Delivery với `ArgoCD`)
-  - `21-cluster-mgmt-monitoring` (Quản trị & Giám sát cụm: `k9s`, kiến trúc `Rancher`, `Prometheus + Grafana`)
+  - `21-cluster-mgmt-monitoring` (Quản trị & Giám sát cụm: `k9s`, `Lens / Freelens`, kiến trúc `Rancher`, `Prometheus + Grafana`)
   - `22-rbac-security` (Phân quyền `RBAC`, Pod `securityContext` & `NetworkPolicy`)
 - **Chủ đề nâng cao gợi ý thêm (nếu muốn mở rộng tiếp):**
   - `23-cicd-pipeline`: Kết hợp GitHub Actions (build & push Docker image) + ArgoCD (GitOps auto-deploy) trọn vẹn từ đầu đến cuối
 
 ## 2. Quy trình soạn bài học mới (`XX-<topic>/README.md`)
 1. **Kiểm tra hạ tầng thực tế (nếu bài liên quan addon/storage/ingress):**
-   - Ví dụ: kiểm tra `kubectl get sc` hoặc `kubectl get ingressclass` để hướng dẫn khớp với thực tế cụm OrbStack của người học.
+   - Ví dụ: kiểm tra `kubectl get sc` hoặc `kubectl get ingressclass` để hướng dẫn khớp với thực tế cụm hiện tại, đồng thời ghi chú rõ khác biệt cho cả **macOS (OrbStack)** và **Windows (Docker Desktop)** (như `local-path` vs `hostpath`, `*.k8s.orb.local` vs `*.localhost`, `brew` vs `winget`, `ClusterIP` direct vs `port-forward`).
 2. **Chỉ tạo `XX-<topic>/README.md`:**
    - Không tạo sẵn các file `.yaml` mẫu trừ khi người học yêu cầu rõ ràng.
    - Khi tạo/cập nhật bài mới, cập nhật luôn danh sách "Các bài đã có" ở mục 1 của skill này để đồng bộ qua Git sang các máy khác.
@@ -39,7 +39,7 @@ Trước khi soạn bài mới hoặc gợi ý bài tiếp theo, luôn chạy `l
    - **Mục 1 — Đặt vấn đề:** Nối tiếp từ hạn chế của bài trước để giải thích *tại sao* cần khái niệm này.
    - **Mục 2 — Kiến thức cốt lõi & Sơ đồ ASCII:** Giải thích cơ chế hoạt động, phân biệt các khái niệm dễ nhầm lẫn.
    - **Mục 3 — Giải phẫu cấu hình YAML:** Giải thích chi tiết từng trường cấu hình (đặt trong code block của README).
-   - **Mục 4 — Hướng dẫn thực hành từng bước:** Các bước cụ thể trên OrbStack (bao gồm đoạn YAML để người học tự tạo file, lệnh kiểm tra trạng thái, cách test kết quả và bước **Dọn dẹp tài nguyên** ở cuối).
+   - **Mục 4 — Hướng dẫn thực hành từng bước:** Các bước cụ thể tương thích cả macOS (OrbStack) và Windows (Docker Desktop / Git Bash), bao gồm đoạn YAML để người học tự tạo file, lệnh kiểm tra trạng thái, cách test kết quả và bước **Dọn dẹp tài nguyên** ở cuối.
    - **Mục 5 — Bảng tra cứu lệnh `kubectl`:** Tổng hợp các lệnh hay dùng nhất cho chủ đề.
 
 ## 3. Quy trình kiểm tra dọn dẹp cụm ("kiểm tra xem tôi đã dọn dẹp chưa")

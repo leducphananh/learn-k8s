@@ -101,12 +101,12 @@ my-web/
 
 ---
 
-## 4. Hướng dẫn thực hành từng bước (trên OrbStack macOS)
+## 4. Hướng dẫn thực hành từng bước (macOS OrbStack & Windows Docker Desktop)
 
 ### Phần A: Thực hành `HPA` (Tự động scale khi tăng tải CPU)
 
-#### Bước 1: Cài đặt `Metrics Server` lên OrbStack
-Mặc định cụm OrbStack chưa cài sẵn Metrics Server. Trên cụm local có chứng chỉ tự ký, ta cần thêm cờ `--kubelet-insecure-tls`:
+#### Bước 1: Cài đặt `Metrics Server` lên Cluster
+Mặc định cụm OrbStack và Docker Desktop đều chưa cài sẵn Metrics Server. Trên cụm local có chứng chỉ tự ký, ta cần thêm cờ `--kubelet-insecure-tls`:
 
 ```bash
 # 1. Cài Metrics Server bản chính thức
@@ -212,11 +212,19 @@ kubectl delete -f 18-autoscaling-helm/hpa-demo.yaml
 
 ### Phần B: Thực hành `Helm` (Tạo, Cài đặt, Nâng cấp & Rollback Chart)
 
-#### Bước 4: Cài đặt công cụ `helm` CLI trên macOS
-```bash
-brew install helm
-helm version
-```
+#### Bước 4: Cài đặt công cụ `helm` CLI
+* **Trên macOS:**
+  ```bash
+  brew install helm
+  helm version
+  ```
+* **Trên Windows (PowerShell / CMD):**
+  ```powershell
+  winget install Helm.Helm
+  # Mở lại terminal (hoặc Git Bash) rồi kiểm tra:
+  helm version
+  ```
+  *(Mẹo: Trên Windows, bạn nên dùng **Git Bash** đi kèm khi cài Git để chạy các bước bên dưới giống hệt macOS).*
 
 #### Bước 5: Tự tạo một Helm Chart mới và xem kết quả sinh YAML
 Chuyển vào thư mục bài học và tạo một Chart mẫu tên `my-web`:

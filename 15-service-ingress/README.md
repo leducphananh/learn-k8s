@@ -34,6 +34,7 @@
 | **Cách truy cập** | `http://<service-name>` | `http://<Node-IP>:<NodePort>` | `http://<External-IP>` |
 | **Dải cổng** | Cổng bất kỳ (80, 3000...) | Mặc định **`30000 - 32767`** | Cổng chuẩn (80, 443...) |
 | **Trên OrbStack (macOS)** | Mac gọi được thẳng IP | Tự map vào `http://localhost:<NodePort>` | Tự hỗ trợ IP & DNS `*.k8s.orb.local` |
+| **Trên Docker Desktop (Windows)** | Cần `kubectl port-forward` | Truy cập tại `http://localhost:<NodePort>` | Tự map `EXTERNAL-IP` sang `http://localhost` |
 | **Dùng ở Production?** | Dùng cho Backend, DB nội bộ | Ít dùng trực tiếp cho user (cổng số xấu) | Dùng cho 1 dịch vụ cần IP riêng hoặc đứng trước Ingress |
 
 ### 🔍 Phân biệt 3 khái niệm cổng trong `NodePort`:
@@ -114,7 +115,7 @@ spec:
 
 ---
 
-## 4. Hướng dẫn thực hành từng bước (trên OrbStack macOS)
+## 4. Hướng dẫn thực hành từng bước (macOS OrbStack & Windows Docker Desktop)
 
 Bạn hãy tạo thư mục `15-service-ingress/` (đang ở sẵn) và tự tạo các file YAML để kiểm chứng cả **Phần A (NodePort / LoadBalancer)** và **Phần B (Ingress)**.
 
@@ -203,7 +204,9 @@ Sửa `type: NodePort` thành `type: LoadBalancer` (và xoá dòng `nodePort: 30
 ```bash
 kubectl get svc web-nodeport
 ```
-👉 Quan sát cột `EXTERNAL-IP` và thử truy cập theo cổng `80` (trên OrbStack, Service có thể truy cập trực tiếp qua `http://localhost` hoặc tên miền OrbStack hiển thị ở `EXTERNAL-IP`).
+👉 Quan sát cột `EXTERNAL-IP` và thử truy cập theo cổng `80`:
+* **Trên macOS (OrbStack):** Truy cập trực tiếp qua `http://localhost` hoặc tên miền/IP hiển thị ở `EXTERNAL-IP`.
+* **Trên Windows (Docker Desktop):** `EXTERNAL-IP` hiển thị là `localhost` $\rightarrow$ mở trình duyệt hoặc chạy `curl.exe http://localhost`.
 
 Sau khi thử xong Phần A, xoá Service test đi để chuẩn bị sang Phần B:
 ```bash
@@ -267,7 +270,10 @@ kubectl apply -f 15-service-ingress/services.yaml
 ```
 
 #### Bước 6: Tạo `Ingress` định tuyến theo tên miền (`ingress.yaml`)
-OrbStack hỗ trợ sẵn wildcard DNS **`*.k8s.orb.local`** trỏ thẳng vào cụm Kubernetes mà không cần sửa file `/etc/hosts`!
+* **Trên macOS (OrbStack):** Hỗ trợ sẵn wildcard DNS **`*.k8s.orb.local`** trỏ thẳng vào cụm Kubernetes mà không cần sửa `/etc/hosts`.
+* **Trên Windows (Docker Desktop):** Không tự phân giải `*.k8s.orb.local`. Bạn có **2 cách dễ nhất**:
+  1. **Đổi đuôi tên miền thành `*.localhost`** (`web.localhost` và `api.localhost` — Windows & trình duyệt Chrome/Edge tự trỏ `*.localhost` về `127.0.0.1` mà không cần sửa file hệ thống!).
+  2. Hoặc giữ nguyên `*.k8s.orb.local` và test bằng header `Host` (`curl.exe -H "Host: web.k8s.orb.local" http://localhost`) hoặc thêm `127.0.0.1 web.k8s.orb.local api.k8s.orb.local` vào `C:\Windows\System32\drivers\etc\hosts` (mở Notepad bằng quyền Administrator).
 
 Tạo file `15-service-ingress/ingress.yaml`:
 ```yaml
@@ -308,14 +314,23 @@ kubectl describe ingress my-app-ingress
 ```
 
 #### Bước 7: Kiểm chứng kết quả trên trình duyệt / Terminal
-Gọi thử cả hai tên miền thông qua **cùng 1 Ingress Controller**:
-```bash
-curl http://web.k8s.orb.local
-# Kết quả: Welcome to nginx!
+* **Trên macOS (OrbStack):**
+  ```bash
+  curl http://web.k8s.orb.local
+  # Kết quả: Welcome to nginx!
 
-curl http://api.k8s.orb.local
-# Kết quả: <html><body><h1>It works!</h1></body></html>
-```
+  curl http://api.k8s.orb.local
+  # Kết quả: <html><body><h1>It works!</h1></body></html>
+  ```
+* **Trên Windows (Docker Desktop):**
+  Nếu bạn dùng `web.localhost` / `api.localhost`, mở thẳng trên trình duyệt hoặc chạy trong Git Bash / PowerShell (`curl.exe` thay vì `curl` vì trong PowerShell `curl` là alias của `Invoke-WebRequest`):
+  ```bash
+  curl.exe http://web.localhost
+  curl.exe http://api.localhost
+  # Hoặc nếu giữ tên *.k8s.orb.local mà chưa sửa file hosts:
+  curl.exe -H "Host: web.k8s.orb.local" http://localhost
+  curl.exe -H "Host: api.k8s.orb.local" http://localhost
+  ```
 👉 Chỉ dùng 1 LoadBalancer của Ingress Controller, bạn đã điều phối được nhiều tên miền về đúng các dịch vụ `ClusterIP` tương ứng bên trong!
 
 #### Bước 8: Dọn dẹp tài nguyên sau khi học xong

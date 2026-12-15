@@ -88,11 +88,11 @@ spec:
 
 ---
 
-## 4. Hướng dẫn thực hành từng bước (trên OrbStack macOS)
+## 4. Hướng dẫn thực hành từng bước (macOS OrbStack & Windows Docker Desktop)
 
-*(Mẹo trước khi bắt đầu: Nếu cụm của bạn vẫn còn namespace `mini-app` từ Bài 19 và muốn nhẹ RAM hơn, bạn có thể dọn trước bằng `kubectl delete ns mini-app`).*
+*(Mẹo trước khi bắt đầu: Nếu cụm của bạn vẫn còn namespace `mini-app` từ Bài 19 và muốn nhẹ RAM hơn, bạn có thể dọn trước bằng `kubectl delete ns mini-app`. Nếu dùng **Windows**, hãy mở **Git Bash** để chạy được `base64 -d` giống hệt macOS).*
 
-### Bước 1: Cài đặt ArgoCD lên cụm OrbStack
+### Bước 1: Cài đặt ArgoCD lên Cluster
 Tạo namespace `argocd` và áp dụng manifest cài đặt chính thức (thêm `--server-side --force-conflicts` để tránh lỗi giới hạn kích thước annotation CRD trên Kubernetes mới):
 
 ```bash
@@ -117,7 +117,7 @@ kubectl get pods -n argocd -w
    ```
    *(Lưu lại chuỗi mật khẩu in ra màn hình).*
 
-2. Mở cổng truy cập giao diện Web từ máy Mac (mở ở một tab terminal riêng):
+2. Mở cổng truy cập giao diện Web từ máy tính (mở ở một tab terminal riêng):
    ```bash
    kubectl port-forward svc/argocd-server -n argocd 8080:443
    ```

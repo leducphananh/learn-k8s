@@ -50,8 +50,8 @@ Khi đưa ứng dụng đa container lên Kubernetes, bạn không thể dùng `
 1. **`initContainers` (Thay thế `depends_on` của Docker Compose):**
    * Là một hoặc nhiều container đặc biệt **chạy trước và phải hoàn thành (`exit 0`)** thì container chính của Pod mới được phép khởi động.
    * Trong bài này, `backend` có `initContainer` chạy `pg_isready` để **chờ đến khi `postgres-0` sẵn sàng nhận kết nối** rồi mới bật app Node.js (tránh lỗi crash lúc mới deploy cùng lúc).
-2. **Dùng Docker Image vừa build trên máy cá nhân với OrbStack (`imagePullPolicy: IfNotPresent`):**
-   * Trên OrbStack, Docker Engine và Kubernetes dùng chung bộ nhớ image. Khi bạn `docker build -t k8s-backend:1.0 ...`, K8s có thể chạy thẳng image đó mà **không cần push lên Docker Hub** — miễn là bạn đặt tag cụ thể khác `:latest` (như `:1.0`) và đặt `imagePullPolicy: IfNotPresent`.
+2. **Dùng Docker Image vừa build trên máy cá nhân (`imagePullPolicy: IfNotPresent`):**
+   * Trên cả **OrbStack (macOS)** lẫn **Docker Desktop (Windows)**, Docker Engine và Kubernetes dùng chung bộ nhớ image. Khi bạn `docker build -t k8s-backend:1.0 ...`, K8s có thể chạy thẳng image đó mà **không cần push lên Docker Hub** — miễn là bạn đặt tag cụ thể khác `:latest` (như `:1.0`) và đặt `imagePullPolicy: IfNotPresent`.
 
 ---
 
@@ -66,7 +66,7 @@ Khi đưa ứng dụng đa container lên Kubernetes, bạn không thể dùng `
 
 ---
 
-## 4. Hướng dẫn thực hành từng bước (trên OrbStack macOS)
+## 4. Hướng dẫn thực hành từng bước (macOS OrbStack & Windows Docker Desktop)
 
 ### Bước 1: Build Docker Image Backend từ bài `04-compose`
 Đứng ở thư mục gốc của repository (`learn-k8s`), build image Backend với tag `1.0` (không dùng `latest`):
@@ -405,13 +405,15 @@ kubectl get all,ingress,pvc -n mini-app
 ---
 
 ### Bước 7: Kiểm chứng toàn bộ hệ thống trên trình duyệt & Terminal
-Mở trình duyệt truy cập **`http://app.k8s.orb.local`**, hoặc chạy `curl`:
-```bash
-curl http://app.k8s.orb.local
-curl http://app.k8s.orb.local/api
-curl http://app.k8s.orb.local/api/health
-curl http://app.k8s.orb.local/api/db
-```
+* **Trên macOS (OrbStack):** Mở trình duyệt truy cập **`http://app.k8s.orb.local`**, hoặc chạy `curl`:
+  ```bash
+  curl http://app.k8s.orb.local
+  curl http://app.k8s.orb.local/api
+  curl http://app.k8s.orb.local/api/health
+  curl http://app.k8s.orb.local/api/db
+  ```
+* **Trên Windows (Docker Desktop):**
+  * Trong file `04-frontend-ingress.yaml` ở Bước 6, đổi `host: app.k8s.orb.local` thành **`host: app.localhost`** để mở thẳng **`http://app.localhost`** trên trình duyệt (hoặc giữ nguyên `app.k8s.orb.local` và test bằng `curl.exe -H "Host: app.k8s.orb.local" http://localhost/api/db` / sửa `C:\Windows\System32\drivers\etc\hosts`).
 👉 Khi gọi `/api/db`, bạn sẽ nhận được:
 `{"database":"connected","time":"..."}` — Chứng minh request đã đi xuyên suốt từ **Ingress $\rightarrow$ Frontend Nginx $\rightarrow$ Backend Node.js $\rightarrow$ PostgreSQL StatefulSet**!
 

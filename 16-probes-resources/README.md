@@ -125,7 +125,7 @@ containers:
 
 ---
 
-## 4. Hướng dẫn thực hành từng bước (trên OrbStack)
+## 4. Hướng dẫn thực hành từng bước (macOS OrbStack & Windows Docker Desktop)
 
 Bạn hãy tạo thư mục `16-probes-resources/` (đang ở sẵn) và tự tạo các file YAML theo 2 bài thực hành dưới đây để quan sát tận mắt sự khác biệt.
 

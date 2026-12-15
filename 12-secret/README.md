@@ -69,7 +69,7 @@ stringData:                   # Dùng stringData để gõ văn bản thuần, K
 
 ---
 
-## 4. Hướng dẫn thực hành từng bước (trên OrbStack)
+## 4. Hướng dẫn thực hành từng bước (macOS OrbStack & Windows Docker Desktop)
 
 ### Bước 1: Tạo ConfigMap và Secret
 ```bash
@@ -86,7 +86,7 @@ kubectl describe secret app-secret
 # 2. Xem dạng YAML -> Thấy chuỗi Base64 đã được K8s tự chuyển đổi
 kubectl get secret app-secret -o yaml
 
-# 3. Giải mã thử chuỗi Base64 trên terminal Mac
+# 3. Giải mã thử chuỗi Base64 (trên Windows dùng Git Bash)
 echo "bXktc2VjcmV0LXBhc3N3b3Jk" | base64 --decode
 ```
 

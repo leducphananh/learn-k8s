@@ -172,7 +172,7 @@ spec:
 
 ---
 
-## 4. Hướng dẫn thực hành từng bước (trên OrbStack)
+## 4. Hướng dẫn thực hành từng bước (macOS OrbStack & Windows Docker Desktop)
 
 Bạn hãy tạo các file YAML trong thư mục `17-workloads/` và thực hành lần lượt 3 phần dưới đây:
 
@@ -313,7 +313,7 @@ kubectl apply -f 17-workloads/daemonset-demo.yaml
 kubectl get daemonsets
 kubectl get pods -l app=node-agent -o wide
 ```
-👉 Trên cụm OrbStack (có 1 Node `orbstack`), bạn sẽ thấy cột `DESIRED = 1, CURRENT = 1`. Nếu sau này bạn làm việc trên cụm Production có 10 Worker Nodes, `DaemonSet` sẽ tự động trải đều đúng **10 Pod** trên cả 10 Nodes mà không cần đặt `replicas`.
+👉 Trên cụm local 1 Node (như `orbstack` trên macOS hoặc `docker-desktop` trên Windows), bạn sẽ thấy cột `DESIRED = 1, CURRENT = 1`. Nếu sau này bạn làm việc trên cụm Production có 10 Worker Nodes, `DaemonSet` sẽ tự động trải đều đúng **10 Pod** trên cả 10 Nodes mà không cần đặt `replicas`.
 
 Dọn dẹp `DaemonSet`:
 ```bash
