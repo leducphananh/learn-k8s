@@ -26,8 +26,12 @@ Trước khi soạn bài mới hoặc gợi ý bài tiếp theo, luôn chạy `l
   - `20-argocd-gitops` (GitOps Continuous Delivery với `ArgoCD`)
   - `21-cluster-mgmt-monitoring` (Quản trị & Giám sát cụm: `k9s`, `Lens / Freelens`, kiến trúc `Rancher`, `Prometheus + Grafana`)
   - `22-rbac-security` (Phân quyền `RBAC`, Pod `securityContext` & `NetworkPolicy`)
-- **Chủ đề nâng cao gợi ý thêm (nếu muốn mở rộng tiếp):**
-  - `23-cicd-pipeline`: Kết hợp GitHub Actions (build & push Docker image) + ArgoCD (GitOps auto-deploy) trọn vẹn từ đầu đến cuối
+- **Lộ trình đề xuất tiếp theo (Ôn thi chứng chỉ CKAD & DevOps thực chiến):**
+  - `23-ckad-speed-imperative`: Kỹ năng tăng tốc thi CKAD (`--dry-run=client -o yaml`, `kubectl explain`, `alias`, `vim`, `jq`/JSONPath & Multi-container patterns: Sidecar, Adapter, Ambassador)
+  - `24-kustomize-strategies`: Chiến lược triển khai `Blue/Green` & `Canary Deployment`, quản lý cấu hình với `Kustomize` (`kubectl apply -k`)
+  - `25-ckad-policies-deprecations`: `ResourceQuota`, `LimitRange`, `StartupProbe`, `API Deprecations`, và thực hành `NetworkPolicy` thật trên cụm `kind` cài `Cilium`/`Calico`
+  - `26-ckad-mock-exam`: Bộ đề thi thử CKAD giả lập (15–18 bài tập thực hành bấm giờ 120 phút kèm hướng dẫn chấm/đối chiếu)
+  - `27-cicd-pipeline`: *(Mở rộng DevOps)* Kết hợp GitHub Actions (build & push Docker image) + ArgoCD (GitOps auto-deploy) trọn vẹn từ đầu đến cuối
 
 ## 2. Quy trình soạn bài học mới (`XX-<topic>/README.md`)
 1. **Kiểm tra hạ tầng thực tế (nếu bài liên quan addon/storage/ingress):**
