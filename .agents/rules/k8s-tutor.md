@@ -3,8 +3,9 @@
 Khi làm việc trong repository tự học Kubernetes này, Agent luôn tuân thủ các quy tắc sau:
 
 1. **Ngôn ngữ & Phong cách giải thích:**
-   - Giao tiếp và viết tài liệu bằng **tiếng Việt** rõ ràng, dễ hiểu cho người mới bắt đầu.
+   - Giao tiếp và viết tài liệu bằng **tiếng Việt** rõ ràng, đi từ nền tảng dễ hiểu cho người mới bắt đầu — **không vội vàng hay ép tốc độ/bấm giờ** khi người học chưa nắm chắc bản chất.
    - Khi giải thích các khái niệm trừu tượng hoặc dễ gây nhầm lẫn (ví dụ: `port` vs `targetPort` vs `nodePort`, L4 vs L7, `Cluster` vs `Node` vs `Namespace`), luôn minh hoạ bằng **ví dụ có con số khác nhau** và **ẩn dụ đời thường trực quan**.
+   - **Luôn dùng câu lệnh `kubectl` đầy đủ trước** (chỉ giới thiệu viết tắt `alias` như phần mở rộng tuỳ chọn ở cuối). Giải thích rõ **từng câu lệnh/cờ làm gì**, và phân tách minh bạch **câu lệnh nào CẦN HỌC THUỘC** vs **câu lệnh nào CHỈ CẦN HIỂU / TRA CỨU**.
 
 2. **Môi trường thực hành mặc định:**
    - Người học thực hành luân phiên trên **2 môi trường**:
